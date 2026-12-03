@@ -1,0 +1,21 @@
+{
+  "slug": "mumbai-demo",
+  "name": "Mumbai (Kurla / Mithi River) - DEMO AREA",
+  "timezone": "Asia/Kolkata",
+  "h3_resolution": 8,
+  "is_synthetic": true,
+  "disclaimer": "SYNTHETIC DEMO GEOGRAPHY. The boundary is a hand-drawn approximation for demonstration, not an official administrative boundary. Do not use for real decisions.",
+  "boundary": {
+    "type": "Polygon",
+    "coordinates": [[
+      [72.850, 19.040],
+      [72.905, 19.040],
+      [72.905, 19.100],
+      [72.850, 19.100],
+      [72.850, 19.040]
+    ]]
+  },
+  "water_stations": [
+    {"id": "DEMO-MITHI-01", "kind": "RIVER", "name": "Mithi River demo gauge (SYNTHETIC)", "lat": 19.068, "lon": 72.872, "danger_level_m": 4.0}
+  ]
+}
