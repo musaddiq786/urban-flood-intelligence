@@ -158,3 +158,7 @@ JSON logs (structlog or stdlib JSON formatter), `X-Request-ID` middleware, redac
 - Docker daemon not running → ask user to start Docker Desktop; DB-dependent tests clearly marked if unavailable.
 - GeoAlchemy2/asyncpg/H3 version drift → pin and document in `docs/DEPLOYMENT.md`.
 - Windows line endings/paths → `.gitattributes`, forward-slash paths in scripts.
+
+## Addendum: live-data rule
+If a grid has no current rainfall or water-level reading, its score is capped at 49 (`no_live_data_cap`) and flagged `NO_LIVE_DATA`. Without this, re-normalizing weights after dropping missing factors would let history alone dominate. Water readings apply to cells within `water_influence_rings` (default 2) of the station, nearest station wins.
+

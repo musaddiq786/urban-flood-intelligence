@@ -31,11 +31,11 @@ Legend: `[ ]` todo, `[x]` done and verified (command output seen). Requirement i
 - [x] 4.6 Tests: validation, duplicates, CSV, invalid handling
 
 ## Phase 5 â€” Risk engine (R4)
-- [ ] 5.1 Config models (weights, thresholds, factor params), weight normalization
-- [ ] 5.2 Factor normalizers; weighted model; missing-data handling
-- [ ] 5.3 Confidence + staleness; explanations (en/mr)
-- [ ] 5.4 Orchestrator with persistence and debounce
-- [ ] 5.5 Unit tests for rules R4.5.1â€“10, bounds, weight change effect
+- [x] 5.1 Config models (weights, thresholds, factor params), weight normalization
+- [x] 5.2 Factor normalizers; weighted model; missing-data handling
+- [x] 5.3 Confidence + staleness; explanations (en/mr)
+- [x] 5.4 Orchestrator with persistence and debounce
+- [x] 5.5 Unit tests for rules R4.5.1â€“10, bounds, weight change effect
 
 ## Phase 6 â€” Alerts and offline (R5, R8)
 - [ ] 6.1 Alert rules + state machine + history + notes
@@ -77,5 +77,6 @@ Legend: `[ ]` todo, `[x]` done and verified (command output seen). Requirement i
 - [ ] 10.3 `docker compose up --build` from clean; seed; log in; see grids
 - [ ] 10.4 README (23 sections) + docs/{ARCHITECTURE,API,RISK_MODEL,DATA_SOURCES,DEPLOYMENT}.md
 - [ ] 10.5 Check Definition of Done list line by line with evidence
+
 
 

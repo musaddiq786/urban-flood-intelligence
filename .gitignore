@@ -12,3 +12,4 @@ spool/
 *.sqlite3
 *.sqlite3-*
 .DS_Store
+.vscode/

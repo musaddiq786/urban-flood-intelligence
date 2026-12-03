@@ -1,0 +1,50 @@
+"""Backend message catalog (English / Marathi) for risk explanations and alert text."""
+
+CATEGORY_NAMES = {
+    "en": {"LOW": "Low", "MODERATE": "Moderate", "HIGH": "High", "CRITICAL": "Critical",
+           "NO_DATA": "No data"},
+    "mr": {"LOW": "कमी", "MODERATE": "मध्यम", "HIGH": "उच्च", "CRITICAL": "अतिगंभीर",
+           "NO_DATA": "डेटा उपलब्ध नाही"},
+}
+
+FACTOR_NAMES = {
+    "en": {"rainfall": "rainfall", "water_level": "water level", "elevation": "ground elevation",
+           "drainage": "drainage", "historical": "past floods", "complaints": "citizen complaints"},
+    "mr": {"rainfall": "पाऊस", "water_level": "पाण्याची पातळी", "elevation": "जमिनीची उंची",
+           "drainage": "निचरा व्यवस्था", "historical": "पूर्वीचे पूर",
+           "complaints": "नागरिक तक्रारी"},
+}
+
+MESSAGES = {
+    "en": {
+        "summary": "Risk score {score} ({category}), confidence {confidence}%.",
+        "no_data": "No usable data for this area, so no risk score can be given.",
+        "top": "Main contributors: {items}.",
+        "missing": "Missing data (excluded, not counted as zero): {items}.",
+        "stale": "Old data (lowers confidence): {items}.",
+        "no_live": "No current rainfall or water-level reading, so the score is capped at {cap}.",
+        "low_conf": "LOW CONFIDENCE: treat as indicative only, not a reliable warning.",
+        "disclaimer": "Decision-support estimate from a baseline formula. Not an official warning.",
+    },
+    "mr": {
+        "summary": "जोखीम गुण {score} ({category}), विश्वासार्हता {confidence}%.",
+        "no_data": "या भागासाठी वापरण्यायोग्य डेटा नाही, त्यामुळे जोखीम गुण देता येत नाही.",
+        "top": "मुख्य घटक: {items}.",
+        "missing": "अनुपलब्ध डेटा (वगळला, शून्य मानलेला नाही): {items}.",
+        "stale": "जुना डेटा (विश्वासार्हता कमी करतो): {items}.",
+        "no_live": "सध्याचे पाऊस किंवा पाणी पातळीचे मापन उपलब्ध नाही, म्हणून गुण {cap} पर्यंत मर्यादित आहे.",
+        "low_conf": "कमी विश्वासार्हता: हे केवळ सूचक समजा, खात्रीशीर इशारा नव्हे.",
+        "disclaimer": "मूलभूत सूत्रावर आधारित निर्णय-सहाय्य अंदाज. अधिकृत इशारा नाही.",
+    },
+}
+
+ALERT_REASONS = {
+    "en": {
+        "threshold": "Risk reached {category} (score {score}).",
+        "rise": "Risk rose by {delta} points to {score} ({category}).",
+    },
+    "mr": {
+        "threshold": "जोखीम {category} पातळीवर पोहोचली (गुण {score}).",
+        "rise": "जोखीम {delta} गुणांनी वाढून {score} ({category}) झाली.",
+    },
+}
