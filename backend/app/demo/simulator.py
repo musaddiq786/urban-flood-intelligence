@@ -129,7 +129,8 @@ class Simulator:
         return len(records)
 
     async def _loop(self, cells: list[str], center: str, station: dict) -> None:
-        rng, accumulated = random.Random(self._seed), {}
+        rng = random.Random(self._seed)
+        accumulated: dict[str, float] = {}
         while not self._stop.is_set():
             started = time.monotonic()
             try:

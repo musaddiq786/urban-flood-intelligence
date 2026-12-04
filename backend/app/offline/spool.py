@@ -59,9 +59,12 @@ def _ts(dt: datetime) -> str:
     return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
+def _parse_required(text: str) -> datetime:
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=UTC)
+
+
 def _parse(text: str | None) -> datetime | None:
-    return None if text is None else datetime.strptime(
-        text, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=UTC)
+    return None if text is None else _parse_required(text)
 
 
 def backoff_seconds(attempt: int, base: float, cap: float,
@@ -116,7 +119,7 @@ class SpoolRecord:
 def _row(r: sqlite3.Row) -> SpoolRecord:
     return SpoolRecord(
         event_id=r["event_id"], idempotency_key=r["idempotency_key"], category=r["category"],
-        payload=json.loads(r["payload"]), received_at=_parse(r["received_at"]),
+        payload=json.loads(r["payload"]), received_at=_parse_required(r["received_at"]),
         state=r["state"], attempts=r["attempts"], next_retry_at=_parse(r["next_retry_at"]),
         failure_class=r["failure_class"], last_error=r["last_error"], outcome=r["outcome"],
         source=r["source"], observed_at=r["observed_at"], processed_at=_parse(r["processed_at"]))

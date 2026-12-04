@@ -70,4 +70,4 @@ async def paginate(session: AsyncSession, stmt: Select, params: PageParams,
         select(func.count()).select_from(stmt.order_by(None).subquery()))).scalar_one()
     stmt = apply_sort(stmt, params.sort, allowed_sort, default_sort)
     rows = (await session.execute(stmt.limit(params.page_size).offset(params.offset))).all()
-    return rows, page_meta(params, total)
+    return list(rows), page_meta(params, total)

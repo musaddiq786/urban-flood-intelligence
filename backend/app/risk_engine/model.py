@@ -63,7 +63,7 @@ class WeightedBaselineModel:
         # Missing factors are dropped and the remaining weights re-scaled to total 100.
         w_usable = sum(weights[n] for n in usable)
         eff = {n: weights[n] * 100.0 / w_usable for n in usable}
-        score = sum(readings[n].score * eff[n] / 100.0 for n in usable)  # type: ignore[operator]
+        score = float(sum((readings[n].score or 0.0) * eff[n] / 100.0 for n in usable))
 
         # Past floods, terrain, drainage and complaints cannot make a grid CRITICAL without a
         # current rainfall / water-level reading.

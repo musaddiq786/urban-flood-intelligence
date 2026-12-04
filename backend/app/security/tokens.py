@@ -11,9 +11,11 @@ token of that user is revoked (reuse detection).
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any, cast
 
 import jwt
 from sqlalchemy import select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -87,11 +89,11 @@ async def rotate(session: AsyncSession, settings: Settings, refresh_token: str,
     claims = decode_token(settings, refresh_token, REFRESH)
     user_id = int(claims["sub"])
     # Atomic claim: only one concurrent request can flip revoked_at from NULL.
-    claimed = await session.execute(
+    claimed = cast("CursorResult[Any]", await session.execute(
         update(RefreshToken).where(RefreshToken.jti == claims["jti"],
                                    RefreshToken.user_id == user_id,
                                    RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=now))
+        .values(revoked_at=now)))
     if claimed.rowcount != 1:
         known = (await session.execute(select(RefreshToken.id).where(
             RefreshToken.jti == claims["jti"]))).first()
