@@ -27,7 +27,7 @@ export default function DemoTools() {
   const seed = useMutation({
     mutationFn: () => post<DemoSeedSummary>("/demo/seed"),
     onSuccess: (res) => {
-      setLoaded(t("demo.loaded", { records: res.data.records, cells: res.data.scored_cells }));
+      setLoaded(t("demo.loaded", { records: formatNumber(res.data.records, i18n.language), cells: formatNumber(res.data.scored_cells, i18n.language) }));
       refresh();
     },
   });
@@ -78,8 +78,8 @@ export default function DemoTools() {
       <p role="status" className="mt-3 text-sm">
         {s.running
           ? t("demo.running", {
-              phase: s.phase + 1,
-              total: s.cycle_length_ticks,
+              phase: formatNumber(s.phase + 1, i18n.language),
+              total: formatNumber(s.cycle_length_ticks, i18n.language),
               intensity: formatNumber(s.storm_intensity, i18n.language, 2),
             })
           : t("demo.stopped")}

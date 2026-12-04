@@ -159,3 +159,17 @@ async def test_mock_provider_is_labelled_synthetic_and_deterministic(mapper):
     for r in a:  # provider output must pass the real validator
         assert isinstance(validate_observation(r.category, r.payload, mapper, NOW),
                           NormalizedObservation)
+
+
+def test_csv_complaint_kind_goes_in_complaint_category_column(mapper):
+    """The `category` column names the data type, so a complaint's own kind needs its own column."""
+    csv = ("category,source,observed_at,lat,lon,complaint_category,verification_status\n"
+           "COMPLAINT,citizens,2026-07-01T11:00:00+00:00,19.07,72.875,waterlogging,VERIFIED\n"
+           "COMPLAINT,citizens,2026-07-01T11:05:00+00:00,19.07,72.875,,\n")
+    good, missing_kind = parse_csv(csv)
+    assert good.category is Category.COMPLAINT and good.raw["category"] == "WATERLOGGING"
+    out = validate_observation(good.category, good.raw, mapper, NOW)
+    assert not isinstance(out, Rejection) and out.values["category"] == "WATERLOGGING"
+    rejected = validate_observation(missing_kind.category, missing_kind.raw, mapper, NOW)
+    assert isinstance(rejected, Rejection)
+    assert any(r["field"] == "category" for r in rejected.reasons)

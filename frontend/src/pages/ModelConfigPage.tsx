@@ -35,7 +35,7 @@ function WeightsEditor({ config, canEdit, onSaved }: { config: ModelConfig; canE
   const save = useMutation({
     mutationFn: () => put<ModelConfig>("/config/model", { weights, note: note.trim() || undefined }),
     onSuccess: (res) => {
-      onSaved(t("model.saved", { version: res.data.version }));
+      onSaved(t("model.saved", { version: formatNumber(res.data.version, i18n.language) }));
       setNote("");
       setConfirm(false);
       void qc.invalidateQueries({ queryKey: ["config"] });
@@ -121,7 +121,7 @@ function WeightsEditor({ config, canEdit, onSaved }: { config: ModelConfig; canE
         onCancel={() => setConfirm(false)}
         onConfirm={() => save.mutate()}
       >
-        <p>{t("model.confirmBody", { version: config.version + 1 })}</p>
+        <p>{t("model.confirmBody", { version: formatNumber(config.version + 1, i18n.language) })}</p>
       </ConfirmDialog>
     </Card>
   );

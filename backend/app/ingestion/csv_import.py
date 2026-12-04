@@ -43,5 +43,9 @@ def parse_csv(content: bytes | str) -> list[CsvRow]:
         except ValueError:
             rows.append(CsvRow(i, None, raw, f"unknown category '{raw_category}'"))
             continue
+        # The `category` column picks the data type, so a complaint's own kind (WATERLOGGING,
+        # BLOCKED_DRAIN, ...) goes in `complaint_category` and is renamed here.
+        if category is Category.COMPLAINT and "complaint_category" in raw:
+            raw["category"] = raw.pop("complaint_category").upper()
         rows.append(CsvRow(i, category, raw))
     return rows

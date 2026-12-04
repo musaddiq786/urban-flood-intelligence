@@ -78,18 +78,18 @@ export default function OverviewPage() {
         <Stat
           label={t("overview.activeAlerts")}
           value={formatNumber(s.open_alerts.ACTIVE, lang)}
-          hint={t("overview.acknowledgedHint", { count: s.open_alerts.ACKNOWLEDGED, eased: s.open_alerts.condition_eased })}
+          hint={t("overview.acknowledgedHint", { count: formatNumber(s.open_alerts.ACKNOWLEDGED, lang), eased: formatNumber(s.open_alerts.condition_eased, lang) })}
         />
         <Stat label={t("overview.maxScore")} value={formatNumber(s.max_score, lang)} />
         <Stat
           label={t("overview.avgConfidence")}
           value={s.average_confidence === null ? "—" : `${formatNumber(s.average_confidence, lang)}%`}
-          hint={t("overview.lowConfidenceCells", { count: s.low_confidence_grids })}
+          hint={t("overview.lowConfidenceCells", { count: formatNumber(s.low_confidence_grids, lang) })}
         />
         <Stat
           label={t("overview.sourcesUnhealthy")}
           value={`${formatNumber(s.sources.unhealthy, lang)} / ${formatNumber(s.sources.total, lang)}`}
-          hint={t("overview.backlog", { count: s.offline_buffer.backlog })}
+          hint={t("overview.backlog", { count: formatNumber(s.offline_buffer.backlog, lang) })}
         />
       </section>
 
