@@ -22,7 +22,18 @@ def get_engine() -> AsyncEngine:
     return _engine
 
 
+_override: async_sessionmaker[AsyncSession] | None = None
+
+
+def override_sessionmaker(sm: async_sessionmaker[AsyncSession] | None) -> None:
+    """Tests use this to point the whole app at their own engine (one per event loop)."""
+    global _override
+    _override = sm
+
+
 def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
+    if _override is not None:
+        return _override
     get_engine()
     assert _sessionmaker is not None
     return _sessionmaker

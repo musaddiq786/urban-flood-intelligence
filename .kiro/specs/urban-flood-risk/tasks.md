@@ -1,4 +1,4 @@
-﻿# Implementation Tasks
+# Implementation Tasks
 
 Legend: `[ ]` todo, `[x]` done and verified (command output seen). Requirement ids refer to `requirements.md`.
 
@@ -38,20 +38,20 @@ Legend: `[ ]` todo, `[x]` done and verified (command output seen). Requirement i
 - [x] 5.5 Unit tests for rules R4.5.1â€“10, bounds, weight change effect
 
 ## Phase 6 â€” Alerts and offline (R5, R8)
-- [ ] 6.1 Alert rules + state machine + history + notes
-- [ ] 6.2 SQLite spool, worker, backoff, failure classes, dead-letter, manual retry
-- [ ] 6.3 Idempotent processing; restart recovery
-- [ ] 6.4 Tests: lifecycle, no-duplicate alerts, outage â†’ recovery, backoff schedule
+- [x] 6.1 Alert rules + state machine + history + notes
+- [x] 6.2 SQLite spool, worker, backoff, failure classes, dead-letter, manual retry
+- [x] 6.3 Idempotent processing; restart recovery
+- [x] 6.4 Tests: lifecycle, no-duplicate alerts, outage â†’ recovery, backoff schedule
 
 ## Phase 7 â€” API and security (R6, R7, R10)
-- [ ] 7.1 Argon2 hashing, JWT access/refresh with rotation and revocation
-- [ ] 7.2 RBAC dependencies; access matrix tests
-- [ ] 7.3 Routers: auth, dashboard, grids, risk, ingestion, alerts, config, system, offline, users
-- [ ] 7.4 Pagination/filter/sort helpers; error schema
-- [ ] 7.5 Rate limiting, CORS, audit logging
-- [ ] 7.6 EventBus + SSE endpoint, heartbeat, Last-Event-ID replay
-- [ ] 7.7 Dev-admin seed command (refuses in production)
-- [ ] 7.8 Integration tests (httpx) incl. SSE
+- [x] 7.1 Argon2 hashing, JWT access/refresh with rotation and revocation
+- [x] 7.2 RBAC dependencies; access matrix tests
+- [x] 7.3 Routers: auth, dashboard, grids, risk, ingestion, alerts, config, system, offline, users
+- [x] 7.4 Pagination/filter/sort helpers; error schema
+- [x] 7.5 Rate limiting, CORS, audit logging
+- [x] 7.6 EventBus + SSE endpoint, heartbeat, Last-Event-ID replay
+- [x] 7.7 Dev-admin seed command (refuses in production)
+- [x] 7.8 Integration tests (httpx) incl. SSE
 
 ## Phase 8 â€” Frontend (R11)
 - [ ] 8.1 API client with refresh; auth context; protected routes

@@ -1,12 +1,18 @@
 """Liveness and readiness. /health and /health/ready are intentionally public."""
 import asyncio
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, Response
 from redis.asyncio import Redis
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.common import envelope
 from app.core.config import get_settings
-from app.core.db import get_engine
+from app.core.db import get_engine, get_session
+from app.models import User
+from app.security.deps import viewer
+from app.services.sources import list_sources
 
 router = APIRouter(prefix="/health")
 
@@ -35,6 +41,12 @@ async def _check_redis() -> str:
         return f"error: {type(exc).__name__}"
     finally:
         await client.aclose()
+
+
+@router.get("/data-sources")
+async def data_sources(_: User = Depends(viewer), session: AsyncSession = Depends(get_session)):
+    """Freshness and error state of every data source (any logged-in role)."""
+    return envelope(await list_sources(session, datetime.now(UTC)))
 
 
 @router.get("/ready")

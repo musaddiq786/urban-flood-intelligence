@@ -1,10 +1,15 @@
 import asyncio
 import os
+import tempfile
 from pathlib import Path
 
 # Must be set before the app module reads settings.
 os.environ.setdefault("JWT_SECRET", "test-secret-" + "x" * 40)
 os.environ["APP_ENV"] = "test"
+os.environ["BACKGROUND_TASKS_ENABLED"] = "false"
+os.environ["SPOOL_PATH"] = str(Path(tempfile.mkdtemp(prefix="flood-spool-")) / "spool.sqlite3")
+os.environ["CITY_CONFIG_PATH"] = str(
+    Path(__file__).resolve().parents[2] / "data" / "sample" / "mumbai_demo_city.json")
 
 import asyncpg  # noqa: E402
 import pytest  # noqa: E402
@@ -85,3 +90,44 @@ async def grid(sessions, city_cfg):
 async def client():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+# ---------------------------------------------------------------- API fixtures
+from datetime import UTC, datetime  # noqa: E402
+
+from app.core.db import override_sessionmaker  # noqa: E402
+from app.offline.spool import Spool  # noqa: E402
+from app.runtime import get_runtime, reset_runtime  # noqa: E402
+from app.security.tokens import create_access_token  # noqa: E402
+from app.security.users import create_user  # noqa: E402
+
+PASSWORD = "correct-horse-battery"
+
+
+@pytest.fixture
+async def api(sessions, grid, tmp_path):
+    """HTTP client wired to the test database, a private spool and a fresh runtime."""
+    override_sessionmaker(sessions)
+    reset_runtime()
+    rt = get_runtime()
+    rt.spool = Spool(tmp_path / "spool.sqlite3", max_attempts=3, backoff_base=2,
+                     backoff_cap=10, rng=lambda: 1.0)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        c.rt = rt
+        yield c
+    await rt.stop_background()
+    override_sessionmaker(None)
+    reset_runtime()
+
+
+@pytest.fixture
+def make_user(sessions):
+    """Create a user with the given role. Returns (auth headers, user)."""
+    async def _make(role: str = "ADMIN", email: str | None = None):
+        async with sessions() as s:
+            user = await create_user(s, email or f"{role.lower()}@example.com",
+                                     role.title(), PASSWORD, role)
+            await s.commit()
+        token = create_access_token(get_settings(), user.id, datetime.now(UTC), [role])
+        return {"Authorization": f"Bearer {token}"}, user
+    return _make

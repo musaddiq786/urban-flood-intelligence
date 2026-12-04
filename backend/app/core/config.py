@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     spool_backoff_cap_seconds: float = 300.0
     spool_max_attempts: int = 8
 
+    # Background work and request limits
+    recalc_debounce_seconds: float = 5.0
+    full_recalc_interval_seconds: float = 300.0
+    background_tasks_enabled: bool = True
+    max_ingest_payload_bytes: int = 65536
+    max_csv_upload_bytes: int = 2_000_000
+
     # Realtime
     sse_heartbeat_seconds: int = 15
     sse_replay_buffer_size: int = 500

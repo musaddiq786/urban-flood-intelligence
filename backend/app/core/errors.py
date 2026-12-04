@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.logging import request_id_var
@@ -28,6 +29,12 @@ def _body(code: str, message: str, details: Any = None) -> dict:
                       "request_id": request_id_var.get()}}
 
 
+def error_response(status_code: int, code: str, message: str, details: Any = None,
+                   headers: dict[str, str] | None = None) -> JSONResponse:
+    """Build an error response outside an exception handler (e.g. in middleware)."""
+    return JSONResponse(_body(code, message, details), status_code=status_code, headers=headers)
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError):
@@ -44,6 +51,15 @@ def install_error_handlers(app: FastAPI) -> None:
                    for e in exc.errors()]
         return JSONResponse(_body("VALIDATION_ERROR", "Request validation failed", details),
                             status_code=422)
+
+    @app.exception_handler(OperationalError)
+    @app.exception_handler(InterfaceError)
+    @app.exception_handler(ConnectionError)
+    async def _db_down(_: Request, exc: Exception):
+        log.warning("database unavailable: %s", type(exc).__name__)
+        return JSONResponse(_body("DATABASE_UNAVAILABLE",
+                                  "The database is unavailable. Spool endpoints still work."),
+                            status_code=503, headers={"Retry-After": "5"})
 
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, exc: Exception):

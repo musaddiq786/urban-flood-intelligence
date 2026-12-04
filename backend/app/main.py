@@ -10,8 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.db import dispose_engine
-from app.core.errors import install_error_handlers
+from app.core.errors import error_response, install_error_handlers
 from app.core.logging import configure_logging, log_event, request_id_var
+from app.runtime import get_runtime
 
 log = logging.getLogger("app.request")
 
@@ -21,7 +22,11 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     configure_logging()
     settings.validate_for_runtime()
+    rt = get_runtime()  # also creates the spool file, so buffering works with PostgreSQL down
+    if settings.background_tasks_enabled:
+        rt.start_background()
     yield
+    await rt.stop_background()
     await dispose_engine()
 
 
@@ -44,6 +49,25 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Request-ID"],
     )
+
+    @app.middleware("http")
+    async def rate_limit(request: Request, call_next):
+        """Per-client limit; a stricter one for login. /health is exempt for probes."""
+        path = request.url.path
+        if path.startswith("/api/v1/health") or request.method == "OPTIONS":
+            return await call_next(request)
+        rt = get_runtime()
+        ip = request.client.host if request.client else "unknown"
+        checks = [(rt.limiter, f"api:{ip}")]
+        if path.endswith("/auth/login"):
+            checks.append((rt.login_limiter, f"login:{ip}"))
+        for limiter, key in checks:
+            allowed, retry_after = limiter.check(key)
+            if not allowed:
+                return error_response(429, "RATE_LIMITED", "Too many requests, slow down",
+                                      {"retry_after_seconds": retry_after},
+                                      headers={"Retry-After": str(retry_after)})
+        return await call_next(request)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
