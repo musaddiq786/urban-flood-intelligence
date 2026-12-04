@@ -16,7 +16,8 @@ const systemPrefersDark = () => window.matchMedia?.("(prefers-color-scheme: dark
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoice] = useState<ThemeChoice>(() => {
     const saved = localStorage.getItem(KEY);
-    return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+    // Dark is the default (requirement R11.4); the user can pick light or follow the system.
+    return saved === "light" || saved === "dark" || saved === "system" ? saved : "dark";
   });
   const [systemDark, setSystemDark] = useState(systemPrefersDark);
 

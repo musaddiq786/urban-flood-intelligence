@@ -156,6 +156,7 @@ export interface ModelConfig {
   is_active: boolean;
   note: string | null;
   created_by: number | null;
+  created_by_name?: string | null;
   created_at: string;
   recalculation?: string;
 }

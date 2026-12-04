@@ -71,6 +71,12 @@ describe("badges", () => {
 });
 
 describe("preferences", () => {
+  it("uses the dark theme by default and lets the user change it", async () => {
+    renderApp(<PreferenceControls />);
+    expect(document.documentElement).toHaveClass("dark");
+    expect(screen.getByLabelText("Theme")).toHaveValue("dark");
+  });
+
   it("switches the theme and remembers it", async () => {
     renderApp(<PreferenceControls />);
     await userEvent.selectOptions(screen.getByLabelText("Theme"), "dark");
@@ -281,11 +287,13 @@ describe("model settings page", () => {
   });
 
   it("lists every saved version", async () => {
-    routes("VIEWER", { "GET /config/model/history": () => list([{ ...model, id: 2, version: 2 }, { ...model, is_active: false, note: "first" }]) });
+    routes("VIEWER", { "GET /config/model/history": () => list([{ ...model, id: 2, version: 2, created_by: 1, created_by_name: "Priya Admin" }, { ...model, is_active: false, note: "first" }]) });
     renderApp(<ModelConfigPage />);
     expect(await screen.findByText("v2")).toBeInTheDocument();
     expect(screen.getByText("v1")).toBeInTheDocument();
     expect(screen.getByText("first")).toBeInTheDocument();
+    expect(screen.getByText("Priya Admin")).toBeInTheDocument(); // who made the change
+    expect(screen.getByText("System (default)")).toBeInTheDocument();
   });
 });
 

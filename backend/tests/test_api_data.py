@@ -184,6 +184,8 @@ async def test_model_config_validation_versioning_and_effect(api, make_user, ses
     hist = (await api.get(f"{B}/config/model/history", headers=viewer)).json()
     assert [v["version"] for v in hist["data"]] == [2, 1]
     assert [v["is_active"] for v in hist["data"]] == [True, False]
+    assert hist["data"][0]["created_by_name"] == "Admin"  # who changed it
+    assert hist["data"][1]["created_by_name"] is None      # version 1 was created by the system
 
     await api.post(f"{B}/risk/recalculate", headers=admin)
     after = (await api.get(f"{B}/grids/{h3}", headers=viewer)).json()["data"]["risk"]
@@ -362,3 +364,32 @@ async def test_source_health_event_lists_each_source(api, sessions, grid):
     event = next(e for e in api.rt.bus._buffer if e.type == "source_health")
     assert event.data["unhealthy"] == 0
     assert event.data["sources"][0]["key"] == "demo" and event.data["sources"][0]["status"] == "OK"
+
+
+async def test_metrics_report_ingestion_calculation_queues_and_freshness(
+        api, make_user, sessions, grid):
+    admin, _ = await make_user("ADMIN")
+    h3 = sorted(grid.h3_to_id)[0]
+    api.rt.spool.enqueue("RAINFALL", rain_payload(h3), datetime.now(UTC))  # waiting in the queue
+    await seed(sessions, grid)
+    await api.post(f"{B}/risk/recalculate", headers=admin)
+
+    m = (await api.get(f"{B}/system/metrics", headers=admin)).json()["data"]
+    assert m["ingestion"]["by_status"]["ACCEPTED"] == 3
+    assert m["ingestion"]["by_category"]["RAINFALL"] == {"ACCEPTED": 1}
+    assert m["risk_calculation"]["runs"] == 1 and m["risk_calculation"]["last_ms"] > 0
+    assert m["risk_calculation"]["average_ms"] > 0
+    assert m["queues"]["spool_backlog"] == 1 and m["queues"]["recalculation_pending_cells"] == 0
+    assert m["data_freshness"][0]["key"] == "demo" and m["data_freshness"][0]["status"] == "OK"
+    assert m["since_start_seconds"] >= 0
+
+
+async def test_readiness_reports_a_broken_spool(api, monkeypatch):
+    def broken(_now):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(api.rt.spool, "health", broken)
+    r = await api.get(f"{B}/health/ready")
+    assert r.status_code == 503
+    assert r.json()["checks"]["spool"] == "error: OSError"
+    assert r.json()["status"] == "degraded"

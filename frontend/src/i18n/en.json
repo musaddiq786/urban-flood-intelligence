@@ -185,6 +185,8 @@
     "history": "Version history",
     "version": "Version",
     "createdAt": "Created",
+    "changedBy": "Changed by",
+    "bySystem": "System (default)",
     "active": "Active",
     "error": {
       "negative": "Weights cannot be negative.",

@@ -52,6 +52,9 @@ class Runtime:
         self._tasks: list[asyncio.Task] = []
         self._stop = asyncio.Event()
         self.simulator = Simulator(self)
+        # Simple in-process counters for /system/metrics (reset when the process restarts).
+        self.recalc_metrics: dict = {"count": 0, "total_ms": 0.0, "last_ms": None, "max_ms": 0.0,
+                                     "last_at": None}
 
     @property
     def sessions(self) -> async_sessionmaker[AsyncSession]:
@@ -69,12 +72,21 @@ class Runtime:
         return self._grid
 
     # ---- recalculation ----------------------------------------------------------------
+    def _record_recalc(self, ms: float, at: datetime) -> None:
+        m = self.recalc_metrics
+        m["count"] += 1
+        m["total_ms"] += ms
+        m["last_ms"], m["max_ms"] = round(ms, 1), round(max(m["max_ms"], ms), 1)
+        m["last_at"] = at.isoformat()
+
     async def recalculate(self, grid_ids: list[int] | None = None) -> dict:
         grid = await self.get_grid()
         now = datetime.now(UTC)
+        started = time.perf_counter()
         async with self.sessions() as s:
             outcome = await run_recalculation(s, grid, now, grid_ids)
             await s.commit()
+        self._record_recalc((time.perf_counter() - started) * 1000, now)
         publish_outcome(self.bus, grid, outcome)
         return {"grids": len(outcome.scores), "alerts_created": len(outcome.alerts),
                 "category_changes": len(outcome.changes),

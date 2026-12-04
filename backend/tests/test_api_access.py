@@ -28,6 +28,7 @@ ENDPOINTS = [
     ("GET", "/users", "ADMIN", None),
     ("PATCH", "/users/99999", "ADMIN", {"full_name": "x"}),
     ("GET", "/system/audit-logs", "ADMIN", None),
+    ("GET", "/system/metrics", "ADMIN", None),
 ]
 LEVEL = {"VIEWER": 1, "OPERATOR": 2, "ADMIN": 3}
 

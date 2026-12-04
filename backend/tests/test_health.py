@@ -19,4 +19,5 @@ async def test_unknown_route_uses_error_schema(client):
 
 async def test_readiness_reports_each_dependency(client):
     r = await client.get("/api/v1/health/ready")
-    assert set(r.json()["checks"]) == {"database", "redis"}
+    assert set(r.json()["checks"]) == {"database", "redis", "spool"}
+    assert r.json()["checks"]["spool"] == "ok"

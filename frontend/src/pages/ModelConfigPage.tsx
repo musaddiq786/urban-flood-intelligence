@@ -272,6 +272,7 @@ export default function ModelConfigPage() {
                 <tr className="border-b border-slate-200 text-left text-slate-500 dark:border-slate-700">
                   <th className="py-1 pr-2">{t("model.version")}</th>
                   <th className="pr-2">{t("model.createdAt")}</th>
+                  <th className="pr-2">{t("model.changedBy")}</th>
                   {FACTORS.map((f) => (
                     <th key={f} className="pr-2">
                       {t(`factor.${f}`)}
@@ -287,6 +288,7 @@ export default function ModelConfigPage() {
                       v{v.version} {v.is_active && <Pill className="ml-1 bg-green-100 text-green-900">{t("model.active")}</Pill>}
                     </td>
                     <td className="pr-2">{formatDateTime(v.created_at, i18n.language)}</td>
+                    <td className="pr-2">{v.created_by_name ?? t("model.bySystem")}</td>
                     {FACTORS.map((f) => (
                       <td key={f} className="pr-2">
                         {formatNumber(v.weights[f], i18n.language, 1)}

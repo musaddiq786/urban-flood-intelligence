@@ -29,10 +29,21 @@ class ModelConfigIn(BaseModel):
         return v
 
 
-def model_out(r: RiskModelConfiguration) -> dict:
+async def _authors(session: AsyncSession, rows: list) -> dict[int, str]:
+    """Names of the users who saved these versions (shown as "changed by")."""
+    ids = {r.created_by for r in rows if r.created_by}
+    if not ids:
+        return {}
+    users = (await session.execute(select(User).where(User.id.in_(ids)))).scalars()
+    return {u.id: u.full_name for u in users}
+
+
+def model_out(r: RiskModelConfiguration, authors: dict[int, str] | None = None) -> dict:
     return {"id": r.id, "version": r.version, "weights": r.weights,
             "factor_params": r.factor_params, "is_active": r.is_active, "note": r.note,
-            "created_by": r.created_by, "created_at": r.created_at.isoformat()}
+            "created_by": r.created_by,
+            "created_by_name": (authors or {}).get(r.created_by) if r.created_by else None,
+            "created_at": r.created_at.isoformat()}
 
 
 def threshold_out(t: RiskThreshold) -> dict:
@@ -49,7 +60,7 @@ async def get_model(_: User = Depends(viewer), session: AsyncSession = Depends(g
     await session.commit()
     row = (await session.execute(select(RiskModelConfiguration).where(
         RiskModelConfiguration.is_active))).scalar_one()
-    return envelope(model_out(row))
+    return envelope(model_out(row, await _authors(session, [row])))
 
 
 @router.get("/model/history")
@@ -60,7 +71,8 @@ async def model_history(params: PageParams = Depends(page_params), _: User = Dep
         {"version": RiskModelConfiguration.version,
          "created_at": RiskModelConfiguration.created_at},
         [RiskModelConfiguration.version.desc()])
-    return envelope([model_out(r[0]) for r in rows], meta)
+    authors = await _authors(session, [r[0] for r in rows])
+    return envelope([model_out(r[0], authors) for r in rows], meta)
 
 
 @router.put("/model")
@@ -93,7 +105,7 @@ async def put_model(body: ModelConfigIn, request: Request, user: User = Depends(
     await session.commit()
     grid = await rt.get_grid()
     rt.queue.mark(list(grid.id_to_h3))  # background loop rescoring with the new version
-    return envelope({**model_out(new), "recalculation": "queued"})
+    return envelope({**model_out(new, {user.id: user.full_name}), "recalculation": "queued"})
 
 
 @router.get("/thresholds")

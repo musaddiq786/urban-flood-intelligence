@@ -11,6 +11,7 @@ from app.api.common import envelope
 from app.core.config import get_settings
 from app.core.db import get_engine, get_session
 from app.models import User
+from app.runtime import get_runtime
 from app.security.deps import viewer
 from app.services.sources import list_sources
 
@@ -49,10 +50,21 @@ async def data_sources(_: User = Depends(viewer), session: AsyncSession = Depend
     return envelope(await list_sources(session, datetime.now(UTC)))
 
 
+async def _check_spool() -> str:
+    """The offline buffer file must be readable and writable, even when PostgreSQL is down."""
+    try:
+        await asyncio.wait_for(
+            asyncio.to_thread(get_runtime().spool.health, datetime.now(UTC)), timeout=3)
+        return "ok"
+    except Exception as exc:
+        return f"error: {type(exc).__name__}"
+
+
 @router.get("/ready")
 async def readiness(response: Response) -> dict:
     """Dependencies reachable. Returns 503 if any check fails."""
-    checks = {"database": await _check_db(), "redis": await _check_redis()}
+    checks = {"database": await _check_db(), "redis": await _check_redis(),
+              "spool": await _check_spool()}
     ok = all(v == "ok" for v in checks.values())
     if not ok:
         response.status_code = 503
