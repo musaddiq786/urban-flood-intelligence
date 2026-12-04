@@ -13,6 +13,7 @@ const NAV = [
   { to: "/analytics", key: "analytics" },
   { to: "/model", key: "model" },
   { to: "/sources", key: "sources" },
+  { to: "/guide", key: "guide" },
 ] as const;
 
 const STREAM_STYLE: Record<StreamStatus, string> = {

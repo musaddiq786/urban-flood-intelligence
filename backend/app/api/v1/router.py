@@ -6,6 +6,7 @@ from app.api.v1 import (
     auth,
     config,
     dashboard,
+    demo,
     grids,
     health,
     ingestion,
@@ -18,5 +19,5 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 for module in (health, auth, users, dashboard, grids, risk, ingestion, alerts, config, system,
-               offline, stream):
+               offline, stream, demo):
     api_router.include_router(module.router)

@@ -4,6 +4,7 @@ import ProtectedRoute from "./auth/ProtectedRoute";
 import { Loading } from "./components/ui/kit";
 import AppShell from "./layouts/AppShell";
 import AlertsPage from "./pages/AlertsPage";
+import GuidePage from "./pages/GuidePage";
 import LoginPage from "./pages/LoginPage";
 import ModelConfigPage from "./pages/ModelConfigPage";
 import OverviewPage from "./pages/OverviewPage";
@@ -44,6 +45,7 @@ export default function App() {
         />
         <Route path="model" element={<ModelConfigPage />} />
         <Route path="sources" element={<SourcesPage />} />
+        <Route path="guide" element={<GuidePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

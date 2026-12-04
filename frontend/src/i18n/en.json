@@ -28,7 +28,8 @@
     "alerts": "Alerts",
     "analytics": "Analytics",
     "model": "Model settings",
-    "sources": "Data sources"
+    "sources": "Data sources",
+    "guide": "Guide"
   },
   "shell": {
     "skip": "Skip to content",
@@ -217,5 +218,70 @@
   },
   "spool": {
     "state": { "PENDING": "Pending", "PROCESSED": "Processed", "FAILED": "Failed (retrying)", "DEAD": "Dead-lettered" }
+  },
+  "guide": {
+    "title": "Quick guide",
+    "intro": "New here? This page explains what you are looking at, in plain words.",
+    "short": "Each hexagon is a small part of the city with a flood-risk score from 0 to 100. Red and orange need attention first. Grey means \"no data\", not \"safe\".",
+    "openFull": "Open the full guide",
+    "gotIt": "Got it, hide this",
+    "show": "Show the guide",
+    "what": {
+      "title": "What is this tool?",
+      "body": "It shows where in the city flooding is most likely right now. The city is cut into small hexagons called cells. Every cell gets a risk score from 0 (very low risk) to 100 (very high risk). People then decide where to send help first."
+    },
+    "how": {
+      "title": "How is the score worked out?",
+      "body": "The score mixes six things: rainfall, river or sea water level, how low the ground is, how well the drains work, floods in the past, and citizen complaints. If one of them is missing, it is left out and the others are scaled up. A missing piece is never counted as \"no risk\"."
+    },
+    "colours": {
+      "title": "Colours and shapes",
+      "body": "Every category has a colour, a shape and a word, so you can read the map even if you cannot tell colours apart."
+    },
+    "meaning": {
+      "LOW": "Little flood risk right now",
+      "MODERATE": "Keep an eye on it",
+      "HIGH": "Likely trouble: prepare",
+      "CRITICAL": "Very likely to flood: act first here",
+      "NO_DATA": "We have no readings for this cell. This does NOT mean it is safe"
+    },
+    "confidence": {
+      "title": "Confidence and \"Low confidence\"",
+      "body": "Confidence says how much to trust a score. It goes down when data is missing or old. A cell marked \"Low confidence\" has a score, but the data behind it is thin, so check on the ground before relying on it."
+    },
+    "alerts": {
+      "title": "Alerts",
+      "body": "An alert asks a person to look at one cell. Active means new. Acknowledged means someone is handling it. Resolved means finished. An alert stays open until a person resolves it, even if the risk drops (it then shows \"Condition eased\")."
+    },
+    "todo": {
+      "title": "What should I do?",
+      "step1": "Start on Overview and look at how many cells are Critical and High.",
+      "step2": "Open the Map and click a red or orange cell to read why it has that score.",
+      "step3": "Open Alerts. Acknowledge the ones you are handling, add notes, and resolve them when done.",
+      "step4": "If numbers look odd, open Data sources. Old or failing sources lower confidence."
+    },
+    "pages": {
+      "title": "What each page is for",
+      "overview": "The whole city at a glance: how many cells are in each category and which are riskiest.",
+      "map": "The same information on a map. Click a cell to see why it has its score.",
+      "alerts": "The to-do list for operators: acknowledge, add notes, resolve.",
+      "analytics": "Charts that show patterns, such as how scores are spread or how one cell changed over time.",
+      "model": "How much each factor counts. Only an administrator can change this.",
+      "sources": "Where the data comes from, how fresh it is, and the offline buffer that keeps records safe if the database is down."
+    },
+    "synthetic": "All data in this demo is synthetic (made up). Scores are decision support, not official flood warnings."
+  },
+  "demo": {
+    "title": "Demo tools",
+    "help": "Only available in demo mode. Everything here is made-up data, labelled SIMULATED or DEMO.",
+    "load": "Load demo data",
+    "loading": "Loading…",
+    "loaded": "Loaded {{records}} records and scored {{cells}} cells.",
+    "start": "Start storm simulator",
+    "stop": "Stop simulator",
+    "running": "Simulating a storm: step {{phase}} of {{total}}, strength {{intensity}}",
+    "stopped": "Simulator is stopped. It sends made-up rain, river and complaint readings through the normal pipeline so you can watch the map change.",
+    "interval": "Seconds between readings",
+    "loadHint": "No data yet? An administrator can load the demo data from the Demo tools box below."
   }
 }

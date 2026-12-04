@@ -196,6 +196,27 @@ export interface DataSource {
   last_error: string | null;
 }
 
+export interface SimulatorStatus {
+  available: boolean;
+  running: boolean;
+  interval_seconds: number;
+  ticks: number;
+  cycle_length_ticks: number;
+  phase: number;
+  storm_intensity: number;
+  started_at: string | null;
+  last_tick_at: string | null;
+  last_error: string | null;
+  label: string;
+}
+
+export interface DemoSeedSummary {
+  records: number;
+  scored_cells: number;
+  alerts_created: number;
+  rejected: number;
+}
+
 export interface SpoolRecord {
   event_id: string;
   category: string;

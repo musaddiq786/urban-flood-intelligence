@@ -64,10 +64,13 @@ describe("translations", () => {
       "spool.state": ["PENDING", "PROCESSED", "FAILED", "DEAD"],
       dataCategory: ["RAINFALL", "WATER_LEVEL", "ELEVATION", "DRAINAGE", "HISTORICAL_FLOOD", "COMPLAINT"],
       age: ["s", "m", "h", "d"],
-      nav: ["overview", "map", "alerts", "analytics", "model", "sources"],
+      nav: ["overview", "map", "alerts", "analytics", "model", "sources", "guide"],
       "shell.stream": ["live", "connecting", "offline"],
       theme: ["system", "light", "dark"],
       language: ["en", "mr"],
+      "guide.meaning": ["LOW", "MODERATE", "HIGH", "CRITICAL", "NO_DATA"],
+      "guide.todo": ["step1", "step2", "step3", "step4"],
+      "guide.pages": ["overview", "map", "alerts", "analytics", "model", "sources"],
       "model.error": ["negative", "notNumber", "total", "order", "alertDelta", "lowConfidence", "alertCategory"],
     };
     const missing = Object.entries(families).flatMap(([prefix, names]) =>

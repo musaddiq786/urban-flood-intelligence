@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import DemoTools from "../components/demo/DemoTools";
+import QuickGuidePanel from "../components/guide/QuickGuidePanel";
 import { CATEGORIES, Button, Card, CardTitle, CategoryBadge, ErrorBox, Loading, LowConfidenceBadge } from "../components/ui/kit";
 import { useRiskLatest, useSummary } from "../hooks/queries";
 import { formatDateTime, formatNumber } from "../lib/format";
@@ -51,9 +53,12 @@ export default function OverviewPage() {
       </div>
       {recalc.isError && <ErrorBox error={recalc.error} />}
 
+      <QuickGuidePanel />
+
       {noData && (
         <div role="status" className="rounded border border-slate-300 bg-slate-100 p-3 text-sm dark:border-slate-600 dark:bg-slate-800">
-          {t("overview.noDataYet")}
+          <p>{t("overview.noDataYet")}</p>
+          <p className="mt-1">{t("demo.loadHint")}</p>
         </div>
       )}
 
@@ -128,6 +133,8 @@ export default function OverviewPage() {
           <p className="p-3 text-sm text-slate-500">{t("overview.noScored")}</p>
         )}
       </Card>
+
+      <DemoTools />
     </div>
   );
 }

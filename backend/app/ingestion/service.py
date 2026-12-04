@@ -1,4 +1,4 @@
-﻿"""Store validated observations. This is the single write path for all six categories.
+"""Store validated observations. This is the single write path for all six categories.
 
 Outcome of ingest():
   ACCEPTED  - new valid record stored
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.geospatial.service import GridContext
 from app.ingestion.payloads import Category
+from app.ingestion.source_names import SOURCE_NAMES
 from app.ingestion.validation import Rejection, validate_observation
 from app.models import (
     CitizenComplaint,
@@ -70,8 +71,8 @@ async def get_or_create_source(session: AsyncSession, key: str, category: Catego
     src = (await session.execute(select(DataSource).where(DataSource.key == key))
            ).scalar_one_or_none()
     if src is None:
-        src = DataSource(key=key, name=key, category=category.value, kind=kind,
-                         is_synthetic=is_synthetic,
+        src = DataSource(key=key, name=SOURCE_NAMES.get(key, key), category=category.value,
+                         kind=kind, is_synthetic=is_synthetic,
                          max_age_seconds=LIVE_MAX_AGE_SECONDS.get(category,
                                                                   DEFAULT_MAX_AGE_SECONDS))
         session.add(src)

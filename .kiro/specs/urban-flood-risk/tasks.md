@@ -66,8 +66,8 @@ Legend: `[ ]` todo, `[x]` done and verified (command output seen). Requirement i
 - [x] 8.10 Component tests (Vitest + RTL)
 
 ## Phase 9 â€” Demo and integration (R12, R2.8)
-- [ ] 9.1 Deterministic seed script (â‰¥ 40 cells, all four categories)
-- [ ] 9.2 Simulator (DEMO/SIMULATED labels) via normal ingestion path
+- [x] 9.1 Deterministic seed script (â‰¥ 40 cells, all four categories)
+- [x] 9.2 Simulator (DEMO/SIMULATED labels) via normal ingestion path
 - [x] 9.3 `useRiskStream` wired to query cache; reconnect
 - [ ] 9.4 Manual end-to-end walkthrough of every workflow + error states
 

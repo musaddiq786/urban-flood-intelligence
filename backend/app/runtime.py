@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings, get_settings
 from app.core.db import get_sessionmaker
 from app.core.ratelimit import RateLimiter
+from app.demo.seed import seed_demo
+from app.demo.simulator import Simulator
 from app.geospatial.city import CityConfig, load_city_config
 from app.geospatial.service import GridContext, load_grid_context, sync_city_grid
 from app.offline.spool import Spool
@@ -49,6 +51,7 @@ class Runtime:
         self._grid_lock = asyncio.Lock()
         self._tasks: list[asyncio.Task] = []
         self._stop = asyncio.Event()
+        self.simulator = Simulator(self)
 
     @property
     def sessions(self) -> async_sessionmaker[AsyncSession]:
@@ -77,6 +80,18 @@ class Runtime:
                 "category_changes": len(outcome.changes),
                 "calculated_at": now.isoformat()}
 
+    async def seed_demo(self) -> dict:
+        """Load the synthetic demo scenario and score it (demo mode only)."""
+        grid = await self.get_grid()
+        async with self.sessions() as s:
+            summary, outcome = await seed_demo(s, grid, self.city, self.settings,
+                                               datetime.now(UTC))
+            await s.commit()
+        if outcome is not None:
+            publish_outcome(self.bus, grid, outcome)
+        await self.publish_source_health()
+        return summary
+
     async def publish_source_health(self) -> None:
         """Push the current state of every data source to SSE clients."""
         async with self.sessions() as s:
@@ -96,6 +111,7 @@ class Runtime:
                        asyncio.create_task(self._recalc_loop(), name="recalc-loop")]
 
     async def stop_background(self) -> None:
+        await self.simulator.stop()
         self._stop.set()
         for t in self._tasks:
             try:
