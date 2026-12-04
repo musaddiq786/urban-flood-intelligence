@@ -12,7 +12,9 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-flood} -d ${POSTGRES_DB:-flood}"]
+      # -h 127.0.0.1 makes the check use TCP. On a new volume the image first runs a temporary
+      # server that only listens on a socket; a socket check would say "ready" too early.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-flood} -d ${POSTGRES_DB:-flood}"]
       interval: 5s
       timeout: 5s
       retries: 10
