@@ -21,11 +21,11 @@ Scores are decision support, not official warnings.
 | 6 Alerts + offline | alert rules, ACTIVE/ACKNOWLEDGED/RESOLVED state machine, history, notes, no duplicates (service + DB unique index); `recalculate_and_alert` pipeline; SQLite spool, worker, backoff+jitter, failure classes, dead-letter, manual retry, health | `backend/app/alerts`, `backend/app/offline`, `backend/app/services/risk_pipeline.py` |
 | 2 (rest) Docker | `backend/Dockerfile` (python:3.12-slim, non-root uid 10001, runs `alembic upgrade head` then uvicorn, healthcheck), `frontend/` scaffold (Vite 8, React 19, TS, Tailwind 4, Router, TanStack Query, i18next en/mr, `/health` probe page), `frontend/Dockerfile` (node build -> nginx-unprivileged on 8080, proxies `/api` incl. SSE with buffering off, SPA fallback), full `docker-compose.yml` | `backend/Dockerfile`, `backend/docker-entrypoint.sh`, `frontend/`, `docker-compose.yml` |
 | 7 Security + API | Argon2id, JWT access (15 min) + rotating refresh with reuse detection, RBAC (VIEWER<OPERATOR<ADMIN), 12 routers under `/api/v1` (auth, users, dashboard, grids, risk, ingestion, alerts, config, system, offline, stream, health), pagination/sort/envelope, rate limiting, audit log, EventBus + SSE (heartbeat, Last-Event-ID replay), background spool worker + debounced recalculation wired in the app lifespan, `python -m app.cli seed-roles / seed-dev-admin` | `backend/app/api`, `backend/app/security`, `backend/app/realtime`, `backend/app/runtime.py`, `backend/app/cli.py` |
+| 8 Frontend | Login + silent token refresh, protected routes, app shell (EN/MR switch, light/dark/system theme, demo banner, live-stream indicator, disclaimer), Overview, Map (H3 polygons, legend, layer toggles, low-confidence dashed outline, cell details with factor breakdown), Alerts (filters, history, acknowledge/resolve with confirm, notes), Analytics (Recharts), Model settings (weights total=100 check, thresholds, versions, confirm), Data sources + offline buffer (retry), SSE hook (reconnect, Last-Event-ID, closes on pagehide). 75 Vitest tests, eslint and tsc clean | `frontend/src` |
 
 ## NOT DONE YET (in this order)
-1. **Phase 8** Frontend pages (React/TS/Vite/Tailwind/Router/Query/i18next are installed; still to add Leaflet, Recharts, Vitest, ESLint and every page).
-2. **Phase 9** Deterministic demo seed script + simulator (mock provider is NOT started by the app yet), frontend <-> backend + SSE integration.
-3. **Phase 10** Run all tests/lint/type checks (mypy not run yet), Docker from clean (fresh volumes), README (23 sections) and
+1. **Phase 9** Deterministic demo seed script + simulator (mock provider is NOT started by the app yet), frontend <-> backend + SSE integration.
+2. **Phase 10** Run all tests/lint/type checks (mypy not run yet), Docker from clean (fresh volumes), README (23 sections) and
    `docs/{ARCHITECTURE,API,RISK_MODEL,DATA_SOURCES,DEPLOYMENT}.md`.
 
 ## Key design decisions (details in design.md)

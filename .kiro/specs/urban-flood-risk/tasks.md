@@ -54,21 +54,21 @@ Legend: `[ ]` todo, `[x]` done and verified (command output seen). Requirement i
 - [x] 7.8 Integration tests (httpx) incl. SSE
 
 ## Phase 8 â€” Frontend (R11)
-- [ ] 8.1 API client with refresh; auth context; protected routes
-- [ ] 8.2 AppShell, theme toggle, language switcher, demo banner
-- [ ] 8.3 Overview page
-- [ ] 8.4 Map page: H3 polygons, legend, layers, details panel, low-confidence badge
-- [ ] 8.5 Alerts page with acknowledge/resolve/notes
-- [ ] 8.6 Analytics page (Recharts)
-- [ ] 8.7 Model configuration page (validation, confirm dialog, history)
-- [ ] 8.8 Data sources page
-- [ ] 8.9 Full en/mr translations + key-parity test
-- [ ] 8.10 Component tests (Vitest + RTL)
+- [x] 8.1 API client with refresh; auth context; protected routes
+- [x] 8.2 AppShell, theme toggle, language switcher, demo banner
+- [x] 8.3 Overview page
+- [x] 8.4 Map page: H3 polygons, legend, layers, details panel, low-confidence badge
+- [x] 8.5 Alerts page with acknowledge/resolve/notes
+- [x] 8.6 Analytics page (Recharts)
+- [x] 8.7 Model configuration page (validation, confirm dialog, history)
+- [x] 8.8 Data sources page
+- [x] 8.9 Full en/mr translations + key-parity test
+- [x] 8.10 Component tests (Vitest + RTL)
 
 ## Phase 9 â€” Demo and integration (R12, R2.8)
 - [ ] 9.1 Deterministic seed script (â‰¥ 40 cells, all four categories)
 - [ ] 9.2 Simulator (DEMO/SIMULATED labels) via normal ingestion path
-- [ ] 9.3 `useRiskStream` wired to query cache; reconnect
+- [x] 9.3 `useRiskStream` wired to query cache; reconnect
 - [ ] 9.4 Manual end-to-end walkthrough of every workflow + error states
 
 ## Phase 10 â€” Verification and docs
