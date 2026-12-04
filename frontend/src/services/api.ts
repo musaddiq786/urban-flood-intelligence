@@ -8,9 +8,11 @@
  */
 import type { Envelope, TokenResponse } from "../types/api";
 
+/** Never wait forever on a server that does not answer (milliseconds; tests shorten these). */
+export const timeouts = { request: 20_000, refresh: 15_000 };
+
 const REFRESH_KEY = "ufi.refresh";
 let accessToken: string | null = null;
-let refreshInFlight: Promise<boolean> | null = null;
 
 /** Fired when the session can no longer be refreshed (the UI sends the user to /login). */
 export const authEvents = new EventTarget();
@@ -48,39 +50,50 @@ async function parseError(res: Response): Promise<ApiError> {
     err?.request_id, err?.details);
 }
 
+export type RefreshResult = "ok" | "rejected" | "unreachable";
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
 /**
  * Exchange the refresh token for a new pair. Concurrent callers share one request, because the
  * server accepts each refresh token only once.
- * Returns false when the session is over (token rejected) or the server cannot be reached.
+ *  - "ok": new tokens stored.
+ *  - "rejected": the server said the token is no good (session over, tokens cleared).
+ *  - "unreachable": no answer or a server/proxy error. The token is kept so the user can retry.
  */
-export function refreshSession(): Promise<boolean> {
+export function refreshSessionDetailed(): Promise<RefreshResult> {
   if (refreshInFlight) return refreshInFlight;
   const token = localStorage.getItem(REFRESH_KEY);
-  if (!token) return Promise.resolve(false);
-  refreshInFlight = (async () => {
+  if (!token) return Promise.resolve("rejected");
+  refreshInFlight = (async (): Promise<RefreshResult> => {
     try {
       const res = await fetch("/api/v1/auth/refresh", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: token }),
+        signal: AbortSignal.timeout(timeouts.refresh),
       });
       if (res.ok) {
         const body = (await res.json()) as Envelope<TokenResponse>;
         setTokens(body.data.access_token, body.data.refresh_token);
-        return true;
+        return "ok";
       }
       if (res.status === 401 || res.status === 422) {
         clearTokens();
         authEvents.dispatchEvent(new Event("logout"));
+        return "rejected";
       }
-      return false;
+      return "unreachable"; // 5xx, 502 from the proxy, etc.
     } catch {
-      return false; // offline: keep the token and let the caller show a network error
+      return "unreachable"; // offline: keep the token and let the caller show a network error
     } finally {
       refreshInFlight = null;
     }
   })();
   return refreshInFlight;
+}
+
+export async function refreshSession(): Promise<boolean> {
+  return (await refreshSessionDetailed()) === "ok";
 }
 
 export interface RequestOptions {
@@ -99,10 +112,11 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const timeout = AbortSignal.timeout(timeouts.request);
     return fetch(`/api/v1${path}`, {
       method,
       headers,
-      signal,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       body: formData ?? (body === undefined ? undefined : JSON.stringify(body)),
     });
   };

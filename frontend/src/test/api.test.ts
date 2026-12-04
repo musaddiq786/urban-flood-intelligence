@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ApiError, authEvents, clearTokens, get, getAccessToken, hasRefreshToken, setTokens } from "../services/api";
+import { ApiError, authEvents, clearTokens, get, getAccessToken, hasRefreshToken, setTokens, timeouts } from "../services/api";
 import { errorResponse, jsonResponse, mockApi } from "./utils";
 
 const pair = (n: number) => ({ access_token: `access${n}`, refresh_token: `refresh${n}`, token_type: "bearer", expires_in: 900, user: {} });
@@ -83,6 +83,21 @@ describe("api client", () => {
     globalThis.fetch = (() => Promise.reject(new TypeError("Failed to fetch"))) as typeof fetch;
     await expect(get("/data")).rejects.toMatchObject({ code: "NETWORK_ERROR", status: 0 });
     expect(hasRefreshToken()).toBe(true);
+  });
+
+  it("gives up on a server that never answers instead of loading forever", async () => {
+    setTokens("a", "refresh0");
+    timeouts.request = 50;
+    try {
+      globalThis.fetch = ((_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        })) as unknown as typeof fetch;
+      await expect(get("/slow")).rejects.toMatchObject({ code: "NETWORK_ERROR", status: 0 });
+      expect(hasRefreshToken()).toBe(true);
+    } finally {
+      timeouts.request = 20_000;
+    }
   });
 
   it("surfaces the server error code, message and request id", async () => {

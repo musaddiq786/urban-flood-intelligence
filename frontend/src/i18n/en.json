@@ -11,6 +11,8 @@
     "loading": "Loading…",
     "error": "Something went wrong",
     "retry": "Try again",
+    "serverUnreachable": "Cannot reach the server",
+    "serverUnreachableHelp": "You are still signed in. The server is not answering right now (it may be restarting). Try again in a moment.",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "reset": "Reset",

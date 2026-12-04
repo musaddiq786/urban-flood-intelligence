@@ -115,6 +115,27 @@ describe("protected routes", () => {
     expect(localStorage.getItem("ufi.refresh")).toBeNull();
   });
 
+  it("keeps the saved session and offers a retry when the server does not answer", async () => {
+    localStorage.setItem("ufi.refresh", "stored-refresh");
+    const user = makeUser("VIEWER");
+    let serverUp = false;
+    mockApi({
+      "POST /auth/refresh": () =>
+        serverUp
+          ? { access_token: "a", refresh_token: "r2", token_type: "bearer", expires_in: 900, user }
+          : new Response("Bad Gateway", { status: 502 }),
+      "GET /auth/me": () => user,
+    });
+    renderApp(<Routed />, { route: "/secret" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Cannot reach the server");
+    expect(screen.getByTestId("where")).toHaveTextContent("/secret"); // NOT sent to the login page
+    expect(localStorage.getItem("ufi.refresh")).toBe("stored-refresh"); // still signed in
+
+    serverUp = true;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("secret content")).toBeInTheDocument();
+  });
+
   it("tells a user with too low a role what is needed", async () => {
     mockApi(sessionRoutes("VIEWER"));
     renderApp(<Routed minimum="ADMIN" />, { route: "/secret" });
