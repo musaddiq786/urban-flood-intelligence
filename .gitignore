@@ -13,3 +13,4 @@ spool/
 *.sqlite3-*
 .DS_Store
 .vscode/
+*.tsbuildinfo

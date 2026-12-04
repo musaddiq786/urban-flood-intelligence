@@ -1,0 +1,12 @@
+{
+  "app": { "title": "Urban Flood Intelligence", "demo": "DEMO: all data is synthetic" },
+  "disclaimer": "Decision support only. Scores come from a baseline formula and are not an official flood warning.",
+  "home": {
+    "heading": "Dashboard under construction",
+    "apiStatus": "API status",
+    "checking": "Checking…",
+    "ok": "Reachable",
+    "down": "Not reachable"
+  },
+  "language": { "label": "Language", "en": "English", "mr": "मराठी" }
+}

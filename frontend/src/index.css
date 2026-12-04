@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Dark mode follows a `dark` class on <html> (toggle added in Phase 8). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+body {
+  @apply bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100;
+}

@@ -11,9 +11,9 @@ Legend: `[ ]` todo, `[x]` done and verified (command output seen). Requirement i
 - [x] 2.1 Repo scaffold, `.gitignore`, `.gitattributes`, LICENSE, `.env.example`
 - [x] 2.2 `uv` Python 3.12 venv, pinned `requirements.txt` (+ `requirements-dev.txt`)
 - [x] 2.3 Backend skeleton: settings, logging, request id, error handlers, `/health`
-- [ ] 2.4 Frontend skeleton: Vite + TS + Tailwind + shadcn/ui, router, Query, i18n
-- [ ] 2.5 Dockerfiles, `docker-compose.yml` (postgis, redis, backend, frontend)
-- [ ] 2.6 Verify: `docker compose up` healthy; `/health` 200
+- [x] 2.4 Frontend skeleton: Vite + TS + Tailwind, router, Query, i18n (shadcn/ui-style components are added in Phase 8, hand-written, not via the shadcn CLI)
+- [x] 2.5 Dockerfiles, `docker-compose.yml` (postgis, redis, backend, frontend)
+- [x] 2.6 Verify: `docker compose up` healthy; `/health` 200
 
 ## Phase 3 â€” Database and geospatial (R3, R9)
 - [x] 3.1 ORM models for all tables

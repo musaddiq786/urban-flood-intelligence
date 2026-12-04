@@ -19,13 +19,13 @@ Scores are decision support, not official warnings.
 | 4 Ingestion | payload validation (6 categories), duplicate detection, CSV import, provider interface + mock provider, source health, provider runner | `backend/app/ingestion` |
 | 5 Risk engine | weighted model, factor normalizers, confidence, stale/missing handling, EN/MR explanations, DB orchestrator, config versioning | `backend/app/risk_engine`, `backend/app/translations` |
 | 6 Alerts + offline | alert rules, ACTIVE/ACKNOWLEDGED/RESOLVED state machine, history, notes, no duplicates (service + DB unique index); `recalculate_and_alert` pipeline; SQLite spool, worker, backoff+jitter, failure classes, dead-letter, manual retry, health | `backend/app/alerts`, `backend/app/offline`, `backend/app/services/risk_pipeline.py` |
+| 2 (rest) Docker | `backend/Dockerfile` (python:3.12-slim, non-root uid 10001, runs `alembic upgrade head` then uvicorn, healthcheck), `frontend/` scaffold (Vite 8, React 19, TS, Tailwind 4, Router, TanStack Query, i18next en/mr, `/health` probe page), `frontend/Dockerfile` (node build -> nginx-unprivileged on 8080, proxies `/api` incl. SSE with buffering off, SPA fallback), full `docker-compose.yml` | `backend/Dockerfile`, `backend/docker-entrypoint.sh`, `frontend/`, `docker-compose.yml` |
 | 7 Security + API | Argon2id, JWT access (15 min) + rotating refresh with reuse detection, RBAC (VIEWER<OPERATOR<ADMIN), 12 routers under `/api/v1` (auth, users, dashboard, grids, risk, ingestion, alerts, config, system, offline, stream, health), pagination/sort/envelope, rate limiting, audit log, EventBus + SSE (heartbeat, Last-Event-ID replay), background spool worker + debounced recalculation wired in the app lifespan, `python -m app.cli seed-roles / seed-dev-admin` | `backend/app/api`, `backend/app/security`, `backend/app/realtime`, `backend/app/runtime.py`, `backend/app/cli.py` |
 
 ## NOT DONE YET (in this order)
-1. **Phase 2 leftovers**: `backend/Dockerfile`, `frontend/` scaffold + Dockerfile, full `docker compose up`.
-2. **Phase 8** Frontend (React/TS/Vite/Tailwind/shadcn/Router/Query/Leaflet/Recharts/i18next).
-3. **Phase 9** Deterministic demo seed script + simulator (mock provider is NOT started by the app yet), frontend <-> backend + SSE integration.
-4. **Phase 10** Run all tests/lint/type checks (mypy not run yet), Docker from clean, README (23 sections) and
+1. **Phase 8** Frontend pages (React/TS/Vite/Tailwind/Router/Query/i18next are installed; still to add Leaflet, Recharts, Vitest, ESLint and every page).
+2. **Phase 9** Deterministic demo seed script + simulator (mock provider is NOT started by the app yet), frontend <-> backend + SSE integration.
+3. **Phase 10** Run all tests/lint/type checks (mypy not run yet), Docker from clean (fresh volumes), README (23 sections) and
    `docs/{ARCHITECTURE,API,RISK_MODEL,DATA_SOURCES,DEPLOYMENT}.md`.
 
 ## Key design decisions (details in design.md)
@@ -64,6 +64,9 @@ If `.venv` is missing: `uv venv --python 3.12 .venv` then
 If `.env` is missing: copy `.env.example` to `.env` and replace the two placeholder secrets
 (`POSTGRES_PASSWORD`, `JWT_SECRET`) with random values. `.env` is git-ignored on purpose.
 To cool the laptop: `docker compose stop` (data is kept in Docker volumes).
+
+Full stack in Docker (verified): `docker compose up -d --build` -> site on http://localhost:5173 (nginx, proxies `/api`), API on http://localhost:8000 (`/docs`). Create a dev login with `docker compose exec backend python -m app.cli seed-dev-admin` (prints a generated password). Frontend dev server: `cd frontend; npm install; npm run dev` (proxies `/api` to :8000).
+Docker verification so far reused the existing database volume; a from-scratch `docker compose down -v` run is still part of Phase 10.
 
 ## Gotchas learned
 - Alembic autogenerate must ignore PostGIS "tiger" tables (see `migrations/env.py` `include_object`).
