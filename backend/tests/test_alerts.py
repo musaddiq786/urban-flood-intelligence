@@ -64,12 +64,12 @@ def test_only_two_forward_transitions_are_legal():
 
 
 # ---------------- database ----------------
-async def make_score(s, grid_id, score, category, at=NOW, low_confidence=False):
+async def make_score(s, grid_id, score, category, at=NOW, low_confidence=False, flags=()):
     _, th, cid, tid = await load_active_config(s)
     row = RiskScore(grid_id=grid_id, score=score, category=category, confidence=80,
                     low_confidence=low_confidence, calculated_at=at, model_name="t",
                     model_version="1", config_id=cid, threshold_id=tid, factors=[],
-                    explanation={}, inputs_snapshot={}, is_synthetic=True)
+                    explanation={"flags": list(flags)}, inputs_snapshot={}, is_synthetic=True)
     s.add(row)
     await s.flush()
     return row
@@ -83,15 +83,31 @@ async def open_count(s, grid_id):
 async def test_alert_created_with_all_fields_and_history(sessions, grid):
     gid = sorted(grid.id_to_h3)[0]
     async with sessions() as s:
-        sc = await make_score(s, gid, 62, "HIGH", low_confidence=True)
+        # A low-confidence score only opens an alert when the risk model marked it as
+        # corroborated by current rainfall AND water level (Phase 3B). This also checks that
+        # the low-confidence marking is carried onto the alert.
+        sc = await make_score(s, gid, 62, "HIGH", low_confidence=True,
+                              flags=("LOW_CONFIDENCE", "LIVE_CORROBORATED"))
         created = await evaluate_scores(s, [sc], TH, NOW)
         await s.commit()
+        assert len(created) == 1
         a = created[0]
         assert (a.grid_id, a.score, a.severity, a.status) == (gid, 62, "HIGH", "ACTIVE")
         assert a.confidence == 80 and a.low_confidence and a.is_synthetic
         assert a.risk_score_id == sc.id and a.trigger_reason and a.created_at == NOW
         hist = await get_history(s, a.id)
         assert [(h.from_status, h.to_status) for h in hist] == [(None, "ACTIVE")]
+        assert "allowed despite low confidence" in a.trigger_reason
+
+
+async def test_low_confidence_score_without_corroboration_opens_no_alert(sessions, grid):
+    gid = sorted(grid.id_to_h3)[0]
+    async with sessions() as s:
+        sc = await make_score(s, gid, 95, "CRITICAL", low_confidence=True,
+                              flags=("LOW_CONFIDENCE",))
+        assert await evaluate_scores(s, [sc], TH, NOW) == []
+        await s.commit()
+        assert await open_count(s, gid) == 0
 
 
 async def test_unchanged_or_worse_conditions_create_no_second_alert(sessions, grid):

@@ -56,6 +56,23 @@ async def set_role(session: AsyncSession, user: User, role: str) -> None:
     await session.flush()
 
 
+async def bootstrap_admin(session: AsyncSession, email: str, password: str,
+                          full_name: str = "Administrator") -> tuple[User | None, bool]:
+    """Create the first administrator. Allowed in every mode, but only while no admin exists.
+
+    Returns (user, created). When an admin already exists nothing is changed and
+    (None, False) is returned, so running this on every start is harmless. The password is
+    validated by the normal password policy and is never logged or returned.
+    """
+    await ensure_roles(session)
+    existing = (await session.execute(
+        select(User.id).join(User.roles).where(Role.name == "ADMIN").limit(1))).first()
+    if existing is not None:
+        return None, False
+    user = await create_user(session, email, full_name, password, "ADMIN")
+    return user, True
+
+
 async def seed_dev_admin(session: AsyncSession, settings: Settings, email: str = DEV_ADMIN_EMAIL,
                          password: str | None = None) -> tuple[User, bool, str | None]:
     """Create a development admin. Refuses outside demo mode / in production.

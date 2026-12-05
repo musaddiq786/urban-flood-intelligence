@@ -7,6 +7,7 @@
  * and revokes the whole family if an old one is replayed.
  */
 import type { Envelope, TokenResponse } from "../types/api";
+import { apiUrl } from "./apiBase";
 
 /** Never wait forever on a server that does not answer (milliseconds; tests shorten these). */
 export const timeouts = { request: 20_000, refresh: 15_000 };
@@ -66,7 +67,7 @@ export function refreshSessionDetailed(): Promise<RefreshResult> {
   if (!token) return Promise.resolve("rejected");
   refreshInFlight = (async (): Promise<RefreshResult> => {
     try {
-      const res = await fetch("/api/v1/auth/refresh", {
+      const res = await fetch(apiUrl("/auth/refresh"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: token }),
@@ -113,7 +114,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
     const timeout = AbortSignal.timeout(timeouts.request);
-    return fetch(`/api/v1${path}`, {
+    return fetch(apiUrl(path), {
       method,
       headers,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,

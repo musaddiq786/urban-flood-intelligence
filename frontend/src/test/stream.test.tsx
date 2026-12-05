@@ -49,13 +49,13 @@ describe("useRiskStream", () => {
 
     const { result, unmount } = renderHook(() => useRiskStream(true), { wrapper: wrapper(new QueryClient()) });
     await waitFor(() => expect(result.current).toBe("live"));
-    await act(async () => first.push("id: 42\nevent: heartbeat\ndata: {}\n\n"));
+    await act(async () => first.push("id: 3f9a1c2b7d4e-42\nevent: heartbeat\ndata: {}\n\n"));
     await act(async () => first.end());
     await waitFor(() => expect(result.current).toBe("offline"));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), { timeout: 3000 });
     const headers = (fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].headers as Record<string, string>;
-    expect(headers["Last-Event-ID"]).toBe("42");
+    expect(headers["Last-Event-ID"]).toBe("3f9a1c2b7d4e-42"); // sent back unchanged (opaque)
     await waitFor(() => expect(result.current).toBe("live"));
     unmount();
   });

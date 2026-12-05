@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { backoffDelay, SseParser, type SseMessage } from "../lib/sse";
 import { getAccessToken, refreshSession } from "../services/api";
+import { apiUrl } from "../services/apiBase";
 import type { GridFeatureCollection } from "../types/api";
 
 export type StreamStatus = "connecting" | "live" | "offline";
@@ -83,10 +84,11 @@ export function useRiskStream(enabled: boolean): StreamStatus {
           const token = getAccessToken();
           if (token) headers.Authorization = `Bearer ${token}`;
           if (lastId.current) headers["Last-Event-ID"] = lastId.current;
-          let res = await fetch("/api/v1/stream/risk", { headers, signal: attemptController.signal });
+          const streamUrl = apiUrl("/stream/risk");
+          let res = await fetch(streamUrl, { headers, signal: attemptController.signal });
           if (res.status === 401 && (await refreshSession())) {
             headers.Authorization = `Bearer ${getAccessToken()}`;
-            res = await fetch("/api/v1/stream/risk", { headers, signal: attemptController.signal });
+            res = await fetch(streamUrl, { headers, signal: attemptController.signal });
           }
           if (!res.ok || !res.body) throw new Error(`stream HTTP ${res.status}`);
           setStatus("live");

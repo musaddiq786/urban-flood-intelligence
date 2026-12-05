@@ -4,6 +4,8 @@ from datetime import UTC, datetime
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clientip import client_ip as _client_ip
+from app.core.config import get_settings
 from app.core.logging import redact, request_id_var
 from app.models import AuditLog, User
 
@@ -18,8 +20,8 @@ def _scrub(detail: dict | None) -> dict | None:
 
 
 def client_ip(request: Request | None) -> str | None:
-    # Forwarded headers are client-controlled unless a trusted proxy sets them, so not used.
-    return request.client.host if request is not None and request.client else None
+    # Only proxy-appended X-Forwarded-For entries are used (see app.core.clientip).
+    return _client_ip(request, get_settings().trusted_proxy_hops)
 
 
 def audit(session: AsyncSession, request: Request | None, action: str,

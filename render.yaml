@@ -1,0 +1,107 @@
+# Render Blueprint: Urban Flood Intelligence, free-tier demo (target cost: 0 per month).
+# Not deployed or validated against Render yet. See docs/DEPLOYMENT.md, section 8, for the steps,
+# the free-tier limits and the monthly database recreation.
+#
+# Layout:  browser -> flood-web (static site, CDN)          serves the dashboard only
+#          browser -> flood-api (free web service, public)  REST API + live-update stream
+#          flood-api -> flood-db (free Render Postgres)     over the private network
+#
+# Everything here uses a free plan: no persistent disk, no Redis/Key Value, no private service,
+# no paid compute. Do not add a payment method if the bill must stay at 0 (overages then suspend
+# services instead of billing).
+#
+# The three cross-origin values below must agree with the real service URLs. Render normally
+# gives "https://<service name>.onrender.com"; if it adds a suffix, change all three and redeploy:
+#   flood-web  VITE_API_BASE_URL         = the flood-api URL
+#   flood-web  Content-Security-Policy   = connect-src must list the flood-api URL
+#   flood-api  CORS_ORIGINS              = the flood-web URL
+#
+# This is a PUBLIC DEMO (APP_MODE=demo, synthetic data). APP_ENV=production refuses demo mode.
+
+databases:
+  - name: flood-db
+    plan: free               # 1 GB, expires 30 days after creation (see the guide)
+    postgresMajorVersion: "16"   # PostGIS needs PostgreSQL 13+
+    databaseName: flood
+    user: flood
+    ipAllowList: []          # private network only; add your IP temporarily to run pg_dump
+
+services:
+  # ---------------------------------------------------------------- API (free web service)
+  - type: web
+    name: flood-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .         # repository root, so data/sample is part of the image
+    numInstances: 1          # one process only: rate limiter, live-update buffer, spool worker
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: development   # "production" refuses APP_MODE=demo
+      - key: APP_MODE
+        value: demo
+      - key: ENABLE_API_DOCS
+        value: "false"
+      - key: DATABASE_URL    # internal connection string; converted to the asyncpg form by the app
+        fromDatabase:
+          name: flood-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        value: ""            # no Redis: the readiness probe reports it as "disabled"
+      - key: SPOOL_PATH
+        value: /data/spool/spool.sqlite3   # EPHEMERAL: lost on every restart, spin-down and deploy
+      - key: FULL_RECALC_INTERVAL_SECONDS
+        value: "1800"        # fewer score rows in the 1 GB database
+      - key: CORS_ORIGINS
+        value: https://flood-web.onrender.com
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"           # client = right-most X-Forwarded-For entry (added by Render's proxy)
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false          # asked for when the Blueprint is created
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false          # at least 10 characters; kept as a secret so the admin can be
+                             # recreated after the monthly database reset
+    # FORWARDED_ALLOW_IPS is deliberately not set: uvicorn then ignores X-Forwarded-For, and the
+    # app reads only the proxy-appended entry (TRUSTED_PROXY_HOPS). Never set it to "*" here.
+
+  # ---------------------------------------------------------------- Dashboard (free static site)
+  - type: web
+    name: flood-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: test -n "$VITE_API_BASE_URL" && npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_BASE_URL   # build time; origin only, no path
+        value: https://flood-api.onrender.com
+    routes:
+      - type: rewrite          # single-page app: unknown paths serve the app (files still win)
+        source: /*
+        destination: /index.html
+    headers:                   # same policy as frontend/security-headers.conf, plus the API origin
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self' https://flood-api.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: "geolocation=(), camera=(), microphone=(), payment=()"
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000

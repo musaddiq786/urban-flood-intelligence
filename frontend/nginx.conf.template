@@ -1,0 +1,68 @@
+# Processed by the nginx image's envsubst step on start-up: only ${BACKEND_HOSTPORT} is replaced
+# (the Dockerfile sets a default; Render sets it from the backend service).
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # Real client address for rate limiting and the audit log. Behind a platform proxy the
+    # connection comes from a private address, so the original client is taken from the
+    # X-Forwarded-For chain (right-most address that is not a private one). Only private ranges
+    # are trusted, so a browser cannot forge its address by sending its own header.
+    set_real_ip_from 10.0.0.0/8;
+    set_real_ip_from 172.16.0.0/12;
+    set_real_ip_from 192.168.0.0/16;
+    set_real_ip_from 100.64.0.0/10;
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+
+    # Liveness for the platform health check. Does not touch the backend.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        include /etc/nginx/snippets/security-headers.conf;
+        return 200 "ok\n";
+    }
+
+    # API (same origin as the site, so no CORS in the browser). Fail fast when the backend is
+    # down instead of letting the browser wait a minute. The single clean client address is
+    # passed on; the backend trusts it only from this proxy.
+    location /api/ {
+        proxy_pass http://${BACKEND_HOSTPORT};
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 30s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Server-Sent Events: no buffering, long timeout (heartbeats keep it alive).
+    location /api/v1/stream/ {
+        proxy_pass http://${BACKEND_HOSTPORT};
+        proxy_connect_timeout 3s;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 1h;
+    }
+
+    # Hashed build assets can be cached for a long time.
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # Single-page app: unknown paths go to index.html (client-side router).
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache";
+        try_files $uri /index.html;
+    }
+}

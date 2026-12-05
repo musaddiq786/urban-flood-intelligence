@@ -20,7 +20,8 @@ async def risk_stream(request: Request, last_event_id: str | None = Header(None)
     """Events: risk_update, category_change, alert, source_health, heartbeat, resync.
 
     Send `Last-Event-ID` to replay what you missed. A `resync` event means the replay buffer
-    no longer covers your gap: refetch the data you display.
+    no longer covers your gap, or the server restarted since that id: refetch the data you
+    display.
 
     Authentication uses a short-lived session that is released immediately, so a long-lived
     stream does not hold a database connection.

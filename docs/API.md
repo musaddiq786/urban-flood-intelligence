@@ -136,11 +136,14 @@ These work even when PostgreSQL is down (see the note in `ARCHITECTURE.md`).
 | `alert` | `{action: "created"\|"updated", alert_id, h3_index, severity, ...}` |
 | `source_health` | `{unhealthy, sources[]}` |
 | `heartbeat` | every `SSE_HEARTBEAT_SECONDS` (15) |
-| `resync` | the replay buffer no longer covers your gap: refetch everything |
+| `resync` | the replay buffer no longer covers your gap, or the server restarted since your `Last-Event-ID`: refetch everything |
 
-Every event has an increasing `id`. Reconnect with the `Last-Event-ID` header to receive what you
-missed. The browser `EventSource` cannot send an Authorization header, so use `fetch` and read the
-stream (see `frontend/src/hooks/useRiskStream.ts`).
+Every event has an `id` of the form `<generation>-<sequence>`, for example `3f9a1c2b7d4e-42`.
+The generation changes on every server start and the sequence increases within it; treat the id as
+opaque. Reconnect with the `Last-Event-ID` header to receive what you missed. An id from an earlier
+server process (or a bare number) gets a `resync` first, then new events. The browser `EventSource`
+cannot send an Authorization header, so use `fetch` and read the stream (see
+`frontend/src/hooks/useRiskStream.ts`).
 
 ## System and health
 

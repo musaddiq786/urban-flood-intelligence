@@ -4,9 +4,35 @@ Every configurable value lives here so no other module reads os.environ.
 """
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_SSL_MODES = {"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}
+
+
+def normalize_database_url(url: str) -> str:
+    """Turn a platform-style PostgreSQL URL into one the asyncpg driver accepts.
+
+    Hosting platforms (Render, Heroku, ...) hand out `postgres://` or `postgresql://` URLs and
+    libpq-style `?sslmode=require`. SQLAlchemy would pick a sync driver for those, and asyncpg
+    does not understand `sslmode`. So: use the asyncpg driver, and rename `sslmode` to `ssl`.
+    URLs that already name a driver, and non-PostgreSQL URLs, are returned unchanged.
+    """
+    parts = urlsplit(url.strip())
+    if parts.scheme not in ("postgres", "postgresql"):
+        return url.strip()
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    out: list[tuple[str, str]] = []
+    has_ssl = any(k == "ssl" for k, _ in query)
+    for key, value in query:
+        if key == "sslmode":
+            if value in _SSL_MODES and not has_ssl:
+                out.append(("ssl", value))
+            continue
+        out.append((key, value))
+    return urlunsplit(parts._replace(scheme="postgresql+asyncpg", query=urlencode(out)))
 
 
 class Settings(BaseSettings):
@@ -27,9 +53,16 @@ class Settings(BaseSettings):
     refresh_token_days: int = 7
 
     cors_origins: str = "http://localhost:5173"
+    # Interactive API docs (/docs, /redoc, /openapi.json). Unset = on, except in production.
+    enable_api_docs: bool | None = None
     allow_self_registration: bool = False
     rate_limit_per_minute: int = 120
     login_rate_limit_per_minute: int = 10
+    # How many proxies in front of the API append to X-Forwarded-For. 0 = ignore the header here
+    # and use the connection address (which uvicorn may already have rewritten, see
+    # FORWARDED_ALLOW_IPS). N > 0 = the client is the N-th address from the right, the one the
+    # outermost trusted proxy appended; anything further left is client-controlled.
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
 
     city_config_path: str = "data/sample/mumbai_demo_city.json"
 
@@ -55,6 +88,17 @@ class Settings(BaseSettings):
     @classmethod
     def _secret_not_weak_in_production(cls, v: str) -> str:
         return v
+
+    @field_validator("database_url")
+    @classmethod
+    def _asyncpg_url(cls, v: str) -> str:
+        return normalize_database_url(v)
+
+    @property
+    def docs_enabled(self) -> bool:
+        if self.enable_api_docs is not None:
+            return self.enable_api_docs
+        return self.app_env != "production"
 
     @property
     def cors_origin_list(self) -> list[str]:

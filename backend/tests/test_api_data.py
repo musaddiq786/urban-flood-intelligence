@@ -14,6 +14,13 @@ WEIGHTS_OK = {"rainfall": 40, "water_level": 20, "elevation": 10, "drainage": 10
               "historical": 15, "complaints": 5}
 
 
+# The seeded cell has rain and drainage only (a single elevation gives no city-wide range, so
+# it counts as missing): it scores Critical at about 43% confidence. Since the confidence gate
+# such a cell opens no alert at the default low-confidence threshold of 50. Tests that need an
+# alert from it set this operator-configurable threshold through the API, as an admin would.
+ALERTABLE_CONFIDENCE = {"low_confidence_threshold": 40}
+
+
 async def seed(sessions, grid, idx=0, rain=(40, 150)) -> str:
     """Rain + elevation + drainage for one cell, observed 5 minutes ago. Returns its h3 index."""
     now = datetime.now(UTC)
@@ -35,6 +42,9 @@ async def seed(sessions, grid, idx=0, rain=(40, 150)) -> str:
 async def test_recalculate_then_read_risk_grids_and_dashboard(api, make_user, sessions, grid):
     h3 = await seed(sessions, grid)
     op, _ = await make_user("OPERATOR")
+    admin, _ = await make_user("ADMIN")
+    t = await api.put(f"{B}/config/thresholds", json=ALERTABLE_CONFIDENCE, headers=admin)
+    assert t.status_code == 200
     r = await api.post(f"{B}/risk/recalculate", headers=op)
     assert r.status_code == 200 and r.json()["data"]["grids"] == len(grid.id_to_h3)
 
@@ -106,7 +116,8 @@ async def test_alert_lifecycle_through_the_api(api, make_user, sessions, grid):
     bad = await api.put(f"{B}/config/thresholds", json={"low_max": 80, "moderate_max": 50},
                         headers=admin)
     assert bad.status_code == 422
-    ok = await api.put(f"{B}/config/thresholds", json={"alert_min_category": "LOW"},
+    ok = await api.put(f"{B}/config/thresholds",
+                       json={"alert_min_category": "LOW", **ALERTABLE_CONFIDENCE},
                        headers=admin)
     assert ok.status_code == 200 and ok.json()["data"]["alert_min_category"] == "LOW"
 

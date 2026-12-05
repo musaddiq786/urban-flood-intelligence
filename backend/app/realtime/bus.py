@@ -2,10 +2,15 @@
 
 Single-process by design (one uvicorn worker). To run several workers, replace the buffer and
 fan-out with Redis streams behind this same interface.
+
+Event ids on the wire are "<generation>-<sequence>". The generation is random per process, so
+after a restart (sequence back at 1) a browser's old Last-Event-ID is recognised as foreign and
+answered with `resync`, instead of new events being skipped as "already seen".
 """
 import asyncio
 import json
 import logging
+import secrets
 from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
@@ -22,21 +27,35 @@ class Event:
     id: int
     type: str
     data: dict
+    generation: str = ""
+
+    @property
+    def wire_id(self) -> str:
+        return f"{self.generation}-{self.id}"
 
     def encode(self) -> str:
         payload = json.dumps(self.data, separators=(",", ":"), default=str)
-        return f"id: {self.id}\nevent: {self.type}\ndata: {payload}\n\n"
+        return f"id: {self.wire_id}\nevent: {self.type}\ndata: {payload}\n\n"
+
+
+@dataclass(frozen=True)
+class LastEventId:
+    """A parsed Last-Event-ID. `generation` is None for a bare number (old format)."""
+    generation: str | None
+    seq: int
 
 
 class EventBus:
-    def __init__(self, buffer_size: int = 500) -> None:
+    def __init__(self, buffer_size: int = 500, generation: str | None = None) -> None:
         self._buffer: deque[Event] = deque(maxlen=buffer_size)
         self._subscribers: set[asyncio.Queue[Event]] = set()
         self._next_id = 1
         self._evicted_up_to = 0
+        self.generation = generation or secrets.token_hex(6)
 
     def _make(self, type_: str, data: dict) -> Event:
-        ev = Event(self._next_id, type_, {**data, "at": datetime.now(UTC).isoformat()})
+        ev = Event(self._next_id, type_, {**data, "at": datetime.now(UTC).isoformat()},
+                   self.generation)
         self._next_id += 1
         return ev
 
@@ -64,16 +83,22 @@ class EventBus:
         missed = [e for e in self._buffer if e.id > last_id]
         return missed, last_id < self._evicted_up_to
 
-    async def stream(self, last_event_id: int | None, heartbeat_seconds: float,
+    async def stream(self, last_event_id: LastEventId | None, heartbeat_seconds: float,
                      is_disconnected: Callable[[], Awaitable[bool]]) -> AsyncIterator[str]:
         """Yield SSE text frames: replay first, then live events, with periodic heartbeats."""
         queue: asyncio.Queue[Event] = asyncio.Queue(maxsize=SUBSCRIBER_QUEUE_SIZE)
         # Subscribe BEFORE replaying so nothing published in between is missed.
         self._subscribers.add(queue)
         try:
-            last_sent = last_event_id or 0
-            if last_event_id is not None:
-                missed, lost = self.replay_after(last_event_id)
+            last_sent = 0
+            if last_event_id is not None and last_event_id.generation != self.generation:
+                # The id comes from an earlier process (or the old format): its numbers mean
+                # nothing here and what the client missed is gone. Tell it to refetch, then
+                # send everything new.
+                yield self._make("resync", {"reason": "server restarted"}).encode()
+            elif last_event_id is not None:
+                last_sent = last_event_id.seq
+                missed, lost = self.replay_after(last_event_id.seq)
                 if lost:
                     yield self._make("resync", {"reason": "replay buffer exceeded"}).encode()
                 for ev in missed:
@@ -94,11 +119,17 @@ class EventBus:
             self._subscribers.discard(queue)
 
 
-def parse_last_event_id(value: str | None) -> int | None:
+def parse_last_event_id(value: str | None) -> LastEventId | None:
+    """"<generation>-<seq>" or a bare "<seq>" (old format, treated as another generation)."""
     if value is None:
         return None
+    generation, sep, seq_text = value.strip().rpartition("-")
+    if sep and not (generation.isascii() and generation.isalnum()):
+        return None  # "-3" (negative), "x--3" or other junk: not an id we issued
     try:
-        n = int(value.strip())
+        n = int(seq_text)
     except ValueError:
         return None
-    return n if n >= 0 else None
+    if n < 0 or not seq_text.isdigit():
+        return None
+    return LastEventId(generation if sep else None, n)
