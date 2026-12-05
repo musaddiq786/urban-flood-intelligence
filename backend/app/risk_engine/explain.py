@@ -32,8 +32,13 @@ def build_explanation(result, no_live_cap: float) -> dict[str, str]:
             parts.append(m["stale"].format(items=_names(lang, stale)))
         if "NO_LIVE_DATA" in result.flags:
             parts.append(m["no_live"].format(cap=round(no_live_cap)))
+        if "INSUFFICIENT_FACTORS" in result.flags:
+            used = sum(1 for r in result.factors if r["weight_effective"] > 0)
+            parts.append(m["few_factors"].format(n=used, cap=round(no_live_cap)))
         if result.low_confidence:
             parts.append(m["low_conf"])
+        if "LIVE_CORROBORATED" in result.flags:
+            parts.append(m["corroborated"])
         parts.append(m["disclaimer"])
         out[lang] = " ".join(parts)
     return out

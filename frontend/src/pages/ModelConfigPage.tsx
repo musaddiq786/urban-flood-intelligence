@@ -253,11 +253,11 @@ export default function ModelConfigPage() {
         {model.isPending && <Loading />}
         {model.isError && <ErrorBox error={model.error} onRetry={() => void model.refetch()} />}
         {/* key = version id: a newly saved version remounts the editor with fresh values */}
-        {model.data && <WeightsEditor key={model.data.data.id} config={model.data.data} canEdit={canEdit} onSaved={setNotice} />}
+        {model.data && <WeightsEditor key={`model-${model.data.data.id}`} config={model.data.data} canEdit={canEdit} onSaved={setNotice} />}
         {thresholds.isPending && <Loading />}
         {thresholds.isError && <ErrorBox error={thresholds.error} />}
         {thresholds.data && (
-          <ThresholdsEditor key={thresholds.data.data.id} current={thresholds.data.data} canEdit={canEdit} onSaved={setNotice} />
+          <ThresholdsEditor key={`thresholds-${thresholds.data.data.id}`} current={thresholds.data.data} canEdit={canEdit} onSaved={setNotice} />
         )}
       </div>
 

@@ -1,16 +1,40 @@
+# Secrets and local environment
 .env
+.env.*
+!.env.example
+
+# Python
 .venv/
 __pycache__/
 *.pyc
+*.egg-info/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
+
+# Node and frontend build
 node_modules/
 dist/
+build/
 coverage/
+*.tsbuildinfo
+
+# Local data, logs, uploads
 spool/
 *.sqlite3
 *.sqlite3-*
-.DS_Store
+*.db
+*.log
+uploads/
+tmp/
+
+# Editor and OS
 .vscode/
-*.tsbuildinfo
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local AI-assistant specs and notes (kept on disk, not published)
+.kiro/

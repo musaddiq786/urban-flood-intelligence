@@ -52,9 +52,16 @@ async def evaluate_scores(session: AsyncSession, scores: list[RiskScore],
             if score.category != "NO_DATA":  # no data says nothing about whether it eased
                 open_alert.condition_eased = is_condition_eased(score.category, thresholds)
             continue
-        trigger = should_alert(score.score, score.category, thresholds,
-                               last_score_by_grid.get(score.grid_id))
+        last_score = last_score_by_grid.get(score.grid_id)
+        corroborated = "LIVE_CORROBORATED" in (score.explanation or {}).get("flags", [])
+        trigger = should_alert(score.score, score.category, thresholds, last_score,
+                               low_confidence=bool(score.low_confidence),
+                               live_corroborated=corroborated, confidence=score.confidence)
         if trigger is None:
+            if score.low_confidence and should_alert(
+                    score.score, score.category, thresholds, last_score) is not None:
+                log.info("alert for grid %s held back: score %s is low confidence (%s)",
+                         score.grid_id, score.score, score.confidence)
             continue
         alert = Alert(
             grid_id=score.grid_id, risk_score_id=score.id, score=score.score,

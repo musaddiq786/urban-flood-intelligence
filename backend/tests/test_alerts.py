@@ -220,3 +220,105 @@ async def test_database_itself_refuses_a_second_open_alert(sessions, grid):
                     trigger_reason="manual", confidence=80))
         with pytest.raises(IntegrityError):
             await s.flush()
+
+
+# ---------------- confidence gating (pure rules, no database) ----------------
+def test_critical_with_enough_confidence_alerts():
+    t = should_alert(90, "CRITICAL", TH, None, low_confidence=False)
+    assert t is not None and t.code == "CATEGORY_THRESHOLD"
+
+
+def test_critical_looking_score_with_low_confidence_does_not_alert():
+    assert should_alert(90, "CRITICAL", TH, None, low_confidence=True) is None
+    assert should_alert(60, "HIGH", TH, None, low_confidence=True) is None
+
+
+def test_score_rise_with_low_confidence_does_not_alert():
+    assert should_alert(40, "MODERATE", TH, 25, low_confidence=False).code == "SCORE_RISE"
+    assert should_alert(40, "MODERATE", TH, 25, low_confidence=True) is None
+
+
+def test_default_behaviour_is_unchanged_when_confidence_is_not_given():
+    assert should_alert(60, "HIGH", TH, None).code == "CATEGORY_THRESHOLD"
+
+
+def _model_result(**kw):
+    from app.risk_engine.config import RiskConfig
+    from app.risk_engine.model import WeightedBaselineModel
+    from tests.test_risk_engine import NOW as N
+    from tests.test_risk_engine import inputs
+    return WeightedBaselineModel().score(inputs(**kw), RiskConfig(), TH, N)
+
+
+def test_a_lone_extreme_water_reading_produces_no_alert_end_to_end():
+    r = _model_result(rain=None, elev=None, drain=None, history=None, complaints=None,
+                      water=(40.0, 4.0))
+    assert should_alert(r.score, r.category, TH, None, low_confidence=r.low_confidence) is None
+
+
+def test_a_well_supported_critical_cell_still_alerts_end_to_end():
+    r = _model_result(rain=(60, 250), water=(40.0, 4.0), elev=0.0, drain=(0, "FAILED", True))
+    assert r.category == "CRITICAL" and not r.low_confidence
+    trigger = should_alert(r.score, r.category, TH, None, low_confidence=r.low_confidence)
+    assert trigger is not None and trigger.code == "CATEGORY_THRESHOLD"
+
+
+# ---------------- corroborated live signal ----------------
+def test_corroborated_low_confidence_score_opens_an_alert_with_a_recorded_reason():
+    t = should_alert(100, "CRITICAL", TH, None, low_confidence=True, live_corroborated=True,
+                     confidence=47.7)
+    assert t is not None and t.code == "CATEGORY_THRESHOLD" and t.low_confidence_exception
+    assert "allowed despite low confidence (48%)" in t.reason
+    assert "rainfall and water level" in t.reason
+
+
+def test_normal_alert_has_no_exception_note():
+    t = should_alert(90, "CRITICAL", TH, None, low_confidence=False, live_corroborated=True)
+    assert t is not None and not t.low_confidence_exception
+    assert "low confidence" not in t.reason
+
+
+def test_low_confidence_without_corroboration_is_still_blocked():
+    assert should_alert(100, "CRITICAL", TH, None, low_confidence=True, confidence=30) is None
+
+
+def test_corroboration_never_creates_an_alert_below_the_alert_level():
+    kw = dict(low_confidence=True, live_corroborated=True)
+    assert should_alert(30, "MODERATE", TH, None, **kw) is None
+    assert should_alert(None, "NO_DATA", TH, None, **kw) is None
+
+
+def test_corroborated_rise_rule_records_the_exception_too():
+    t = should_alert(40, "MODERATE", TH, 25, low_confidence=True, live_corroborated=True)
+    assert t.code == "SCORE_RISE" and t.low_confidence_exception
+
+
+def _pair(rain_age=5, water_age=5, **over):
+    from datetime import timedelta
+
+    from app.risk_engine.config import RiskConfig
+    from app.risk_engine.model import WeightedBaselineModel
+    from tests.test_risk_engine import NOW as N
+    from tests.test_risk_engine import live_pair
+    cfg = RiskConfig(params=over)
+    return WeightedBaselineModel().score(live_pair(rain_age, water_age), cfg, TH, N + timedelta(0))
+
+
+def _decide(r):
+    return should_alert(r.score, r.category, TH, None, low_confidence=r.low_confidence,
+                        live_corroborated="LIVE_CORROBORATED" in r.flags, confidence=r.confidence)
+
+
+def test_end_to_end_fresh_extreme_pair_alerts_but_keeps_low_confidence():
+    r = _pair()
+    t = _decide(r)
+    assert r.low_confidence and t is not None and t.low_confidence_exception
+
+
+def test_end_to_end_stale_or_old_pair_does_not_alert():
+    assert _decide(_pair(rain_age=4 * 60)) is None
+    assert _decide(_pair(rain_age=90)) is None
+
+
+def test_end_to_end_disabled_configuration_does_not_alert():
+    assert _decide(_pair(corroborated_live_alerts=False)) is None

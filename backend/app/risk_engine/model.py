@@ -71,6 +71,12 @@ class WeightedBaselineModel:
             score = min(score, config.params.no_live_data_cap)
             flags.append("NO_LIVE_DATA")
 
+        # One data type alone is not enough evidence for a High or Critical score, even though
+        # re-scaling gives it 100% of the weight. Same cap as above; confidence is untouched.
+        if len(usable) < config.params.min_factors_for_full_score:
+            score = min(score, config.params.no_live_data_cap)
+            flags.append("INSUFFICIENT_FACTORS")
+
         score = max(0.0, min(100.0, round(score, 1)))
 
         coverage = w_usable / sum(weights.values())
@@ -79,9 +85,29 @@ class WeightedBaselineModel:
         low = confidence < thresholds.low_confidence_threshold
         if low:
             flags.append("LOW_CONFIDENCE")
+            if self._live_corroborated(readings, usable, flags, config, thresholds):
+                flags.append("LIVE_CORROBORATED")
 
         return self._build(inputs, now, config, score, thresholds.categorize(score), confidence,
                            low, readings, weights, eff, flags)
+
+    @staticmethod
+    def _live_corroborated(readings, usable, flags, config, thresholds) -> bool:
+        """True when rainfall AND water level independently support an alert-level score.
+
+        Both need a usable reading that is not stale, is within one freshness half-life
+        (freshness >= 0.5) and whose own factor score reaches the alert level. A cell that the
+        single-factor guard capped can never qualify.
+        """
+        if not config.params.corroborated_live_alerts or "INSUFFICIENT_FACTORS" in flags:
+            return False
+        need = thresholds.alert_min_score()
+        for name in LIVE_FACTORS:
+            r = readings[name]
+            if (name not in usable or r.status != "OK" or r.freshness < 0.5
+                    or r.score is None or r.score < need):
+                return False
+        return True
 
     def _build(self, inputs, now, config, score, category, confidence, low, readings, weights,
                eff, flags) -> RiskResult:

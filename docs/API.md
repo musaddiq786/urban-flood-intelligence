@@ -70,7 +70,7 @@ curl -s -X POST http://localhost:8000/api/v1/auth/login -H "Content-Type: applic
 | `POST /risk/recalculate` (operator) | Recalculate all cells, or only the given `?h3_index=` values. |
 
 A score object contains `score` (null when `category` is `NO_DATA`), `category`, `confidence`,
-`low_confidence`, `flags` (for example `MISSING:rainfall`, `STALE:water_level`, `NO_LIVE_DATA`,
+`low_confidence`, `flags` (for example `MISSING:rainfall`, `STALE:water_level`, `NO_LIVE_DATA`, `INSUFFICIENT_FACTORS`, `LIVE_CORROBORATED`,
 `LOW_CONFIDENCE`), `explanation: {en, mr}`, `model_version`, and in detail views `factors[]` and
 `inputs_snapshot`.
 

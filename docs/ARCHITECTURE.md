@@ -114,7 +114,7 @@ i18n/         en.json, mr.json
 |---|---|---|
 | Spool first, database second | The API must accept data when PostgreSQL is down | Records are processed a moment later, so POST returns 202 and not 201 |
 | SQLite (WAL) for the spool | No extra service, survives restarts | One writer process |
-| Missing data is excluded, not zero | "No information" is not "safe" | Fewer factors can make one factor dominate (see limitations) |
+| Missing data is excluded, not zero | "No information" is not "safe" | Fewer factors can make one factor dominate, so a single data type is capped (see RISK_MODEL.md) |
 | Immutable configuration versions | Every score can be reproduced and audited | More rows, history to browse |
 | One open alert per cell (DB index) | No alert floods, race-proof | An open alert is not escalated in severity |
 | SSE instead of WebSocket | One-way, simple, works through nginx | One connection per open tab |

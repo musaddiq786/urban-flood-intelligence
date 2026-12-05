@@ -66,6 +66,14 @@ class FactorParams(BaseModel):
         "elevation": None, "historical": None, "complaints": 24 * 3600}
     # Without any live reading (rainfall or water level) the score cannot exceed this.
     no_live_data_cap: float = Field(49, ge=0, le=100)
+    # A score built from fewer than this many data types is capped at the same value, because
+    # re-scaling the weights would otherwise let one reading carry 100% of the score.
+    # Set to 1 to switch the guard off.
+    min_factors_for_full_score: int = Field(2, ge=1, le=6)
+    # A low-confidence score may still open an alert when current rainfall AND water level both
+    # have fresh readings (within one freshness half-life, not stale) that each reach the alert
+    # level on their own. Set to False to let low confidence always block new alerts.
+    corroborated_live_alerts: bool = True
 
 
 class Thresholds(BaseModel):
@@ -84,6 +92,11 @@ class Thresholds(BaseModel):
         if self.alert_min_category not in CATEGORIES:
             raise ValueError(f"alert_min_category must be one of {CATEGORIES}")
         return self
+
+    def alert_min_score(self) -> float:
+        """Lowest score that falls in `alert_min_category` (the 'alert level' as a number)."""
+        return {"LOW": 0.0, "MODERATE": self.low_max + 1, "HIGH": self.moderate_max + 1,
+                "CRITICAL": self.high_max + 1}[self.alert_min_category]
 
     def categorize(self, score: float) -> str:
         # Bounds are inclusive whole numbers: 24.9 is still LOW, 25.0 is MODERATE.

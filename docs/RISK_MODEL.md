@@ -52,6 +52,10 @@ This is the part that matters most for safety.
 - **No live reading, no high score.** If there is neither a current rainfall nor a current
   water-level reading, the score is **capped at 49** (flag `NO_LIVE_DATA`). Past floods, terrain and drains
   alone can never make a cell High or Critical.
+- **One data type is not enough.** If fewer than `min_factors_for_full_score` factors (default 2)
+  have data, the score is capped at the same value (flag `INSUFFICIENT_FACTORS`), because re-scaling
+  would otherwise give that single reading 100% of the weight. Confidence is not changed by this cap.
+  Set the parameter to 1 to switch the guard off.
 - **No data at all** gives category `NO_DATA` and no score. It is shown grey, never green.
 - **Stale readings** (rainfall older than 3 h, water level 6 h, drainage 90 days, complaints 24 h)
   get the flag `STALE:<factor>` and count for less in the confidence.
@@ -117,9 +121,15 @@ score, and changing the weights changes the next score.
 ## 9. Known weaknesses (read before relying on it)
 
 - **Not validated.** No comparison with real flood events has been made.
-- **One factor can dominate when others are missing.** With only a water-level reading, nearby cells
-  can score Critical. They are marked Low confidence, but the number is still high. A guard (for example
-  capping the score when only one factor is present) is a possible future change.
+- **Sparse data limits both scores and alerts.** A single data type is capped at 49 (see section 3),
+  and a low-confidence score does not open a *new* alert, with one exception: **corroborated live
+  signal**. If rainfall and water level both have usable, non-stale readings within one freshness
+  half-life (60 and 120 minutes by default), and each reaches the alert level on its own, the alert is
+  allowed (flag `LIVE_CORROBORATED`). The alert keeps its Low confidence badge and its reason says why
+  it was allowed. This needs two live factors, so a single reading can never use it. It is controlled
+  by `corroborated_live_alerts` (default true). Other low-confidence combinations, for example rainfall
+  with terrain data only, still raise no alert until more data arrives or an operator lowers
+  `low_confidence_threshold`. A faulty gauge together with heavy rain could still cause a false alert.
 - **"No past floods" counts as data once any flood archive exists.** A cell without live readings then
   scores Low with Low confidence instead of `NO_DATA`.
 - **Gauge influence is a simple ring distance**, not hydrology.
