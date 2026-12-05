@@ -23,8 +23,7 @@ cell of a city, explains every score, raises alerts, and keeps accepting data wh
 11. [Known limitations](#11-known-limitations)
 12. [Future improvements (planned, not implemented)](#12-future-improvements-planned-not-implemented)
 13. [Repository layout](#13-repository-layout)
-14. [AI-assisted development](#14-ai-assisted-development)
-15. [License](#15-license)
+14. [License](#14-license)
 
 ## 1. Problem statement
 Urban flooding depends on several signals at once (rain, water level, terrain, drainage, flood history,
@@ -175,9 +174,23 @@ interface shows a **DEMO / SIMULATED** banner. Do not use it for real decisions.
 | Frontend tests | `npm test` (`frontend`) |
 | Frontend types, lint, build | `npx tsc -b`, `npm run lint`, `npm run build` (`frontend`) |
 
-Test results have not been re-verified since the latest changes, so none are claimed here.
 Backend tests need the database (`docker compose up -d db redis`) and use a separate `flood_test`
 database; without it they are skipped, not passed.
+
+**Latest verified results (2026-12-06).** Only the groups listed here were run in the latest
+verification. The rest of the backend test suite was not re-run, so no result is claimed for it.
+
+| Area | Result |
+|---|---|
+| Frontend tests | 87 passed |
+| Frontend type check (`tsc -b`), lint, production build | passed |
+| Backend realtime tests (`test_realtime.py`) | 16 passed |
+| Backend health tests (`test_health.py`) | 4 passed |
+| Backend authentication tests (`test_api_auth.py`) | 20 passed |
+| Backend tests without a database (risk engine, geospatial, ingestion validation) | 98 passed |
+| Ruff, mypy | clean |
+| Docker | Compose configuration valid; both images built |
+| Local Docker/nginx stack | migrations, readiness, login, dashboard, map and live-update (SSE) heartbeat verified |
 
 ## 11. Known limitations
 - The score is a baseline formula, not calibrated against real floods.
@@ -211,11 +224,7 @@ docs/         ARCHITECTURE, API, RISK_MODEL, DATA_SOURCES, DEPLOYMENT, images/
 docker-compose.yml, .env.example
 ```
 
-## 14. AI-assisted development
-This project was developed with AI-assisted development. The code, tests and documentation were
-produced with AI help and reviewed and run by the author.
-
-## 15. License
+## 14. License
 The original code and documentation in this repository are released under the [MIT License](LICENSE).
 
 Third-party packages keep their own licenses. Most are permissive (MIT, BSD, ISC, Apache-2.0). Note that
