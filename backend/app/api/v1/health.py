@@ -34,11 +34,7 @@ async def _check_db() -> str:
 
 
 async def _check_redis() -> str:
-    """Redis is optional: nothing but this probe uses it. An empty REDIS_URL turns it off."""
-    url = get_settings().redis_url
-    if not url:
-        return "disabled"
-    client = Redis.from_url(url)
+    client = Redis.from_url(get_settings().redis_url)
     try:
         await asyncio.wait_for(client.ping(), timeout=3)
         return "ok"
@@ -66,13 +62,10 @@ async def _check_spool() -> str:
 
 @router.get("/ready")
 async def readiness(response: Response) -> dict:
-    """Required dependencies reachable. Returns 503 if the database or the spool fails.
-
-    Redis is reported but never makes the service "degraded": it is optional.
-    """
+    """Dependencies reachable. Returns 503 if any check fails."""
     checks = {"database": await _check_db(), "redis": await _check_redis(),
               "spool": await _check_spool()}
-    ok = checks["database"] == "ok" and checks["spool"] == "ok"
+    ok = all(v == "ok" for v in checks.values())
     if not ok:
         response.status_code = 503
     return {"status": "ready" if ok else "degraded", "checks": checks}

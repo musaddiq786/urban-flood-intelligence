@@ -131,8 +131,6 @@ npm run dev                                                      # http://localh
 | `SPOOL_PATH` | Offline buffer file | `./spool/spool.sqlite3` |
 | `CITY_CONFIG_PATH` | City JSON (boundary, H3 resolution, gauges) | Mumbai demo city |
 | `CORS_ORIGINS` | Allowed browser origins | `http://localhost:5173` |
-| `TRUSTED_PROXY_HOPS` | Proxies in front of the API that append to `X-Forwarded-For` (Render: 1) | `0` |
-| `VITE_API_BASE_URL` | Frontend build only: API origin when it differs from the dashboard's | empty (same origin) |
 | `ALLOW_SELF_REGISTRATION` | Anyone may create a Viewer account (ignored in production) | `false` |
 
 `APP_ENV=production` together with `APP_MODE=demo` is refused at start-up. The database schema comes
@@ -177,8 +175,7 @@ interface shows a **DEMO / SIMULATED** banner. Do not use it for real decisions.
 | Frontend tests | `npm test` (`frontend`) |
 | Frontend types, lint, build | `npx tsc -b`, `npm run lint`, `npm run build` (`frontend`) |
 
-All backend test files passed against PostgreSQL on 2026-12-06 (run file by file); results and
-notes are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#9-test-status).
+Test results have not been re-verified since the latest changes, so none are claimed here.
 Backend tests need the database (`docker compose up -d db redis`) and use a separate `flood_test`
 database; without it they are skipped, not passed.
 

@@ -8,7 +8,6 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
-from app.core.clientip import client_ip
 from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.errors import error_response, install_error_handlers
@@ -41,9 +40,6 @@ def create_app() -> FastAPI:
             "configurable baseline formula and are NOT official warnings."
         ),
         lifespan=lifespan,
-        docs_url="/docs" if settings.docs_enabled else None,
-        redoc_url="/redoc" if settings.docs_enabled else None,
-        openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -61,7 +57,7 @@ def create_app() -> FastAPI:
         if path.startswith("/api/v1/health") or request.method == "OPTIONS":
             return await call_next(request)
         rt = get_runtime()
-        ip = client_ip(request, rt.settings.trusted_proxy_hops) or "unknown"
+        ip = request.client.host if request.client else "unknown"
         checks = [(rt.limiter, f"api:{ip}")]
         if path.endswith("/auth/login"):
             checks.append((rt.login_limiter, f"login:{ip}"))
